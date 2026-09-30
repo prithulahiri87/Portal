@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.env
+.local-pg/
+*.log
+.DS_Store

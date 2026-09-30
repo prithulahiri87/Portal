@@ -1,0 +1,19 @@
+{
+  "name": "atrium-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node src/lib/money.test.js",
+    "db:setup": "node src/setupDb.js",
+    "db:local": "node src/localPostgres.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "embedded-postgres": "16.14.0-beta.17",
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  }
+}
