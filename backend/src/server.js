@@ -3,19 +3,21 @@ import express from 'express';
 import { pool } from './db.js';
 import { META } from './lib/meta.js';
 import accounts from './routes/accounts.js';
+import catalog from './routes/catalog.js';
 import contacts from './routes/contacts.js';
 import dashboard from './routes/dashboard.js';
 import documents from './routes/documents.js';
 import snapshot from './routes/export.js';
 import leads from './routes/leads.js';
 import opportunities from './routes/opportunities.js';
+import portal from './routes/portal.js';
 import quotes from './routes/quotes.js';
 import students from './routes/students.js';
 import { ensureDatabase } from './setupDb.js';
 
 const app = express();
-app.use(cors());
-app.use(express.json({ limit: '2mb' }));
+app.use(cors({ origin: true, credentials: true }));
+app.use(express.json({ limit: '4mb' }));
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'atrium-crm' });
@@ -29,6 +31,8 @@ app.use('/api/leads', leads);
 app.use('/api/opportunities', opportunities);
 app.use('/api/quotes', quotes);
 app.use('/api/students', students);
+app.use('/api/portal', portal);
+app.use('/api/catalog', catalog);
 app.use('/api/documents', documents);
 app.use('/api/dashboard', dashboard);
 app.use('/api/export', snapshot);

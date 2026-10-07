@@ -23,7 +23,7 @@ export function Students({ meta }) {
       <div className="toolbar">
         <div>
           <h1>Students</h1>
-          <p className="lede">Learners on an account. This list is loaded from PostgreSQL.</p>
+          <p className="lede">Learners on an account, including people who register on the public home page. This list is loaded from PostgreSQL.</p>
         </div>
         <button type="button" className="primary" onClick={() => setEditing({
           accountId: accounts[0]?.id || '',

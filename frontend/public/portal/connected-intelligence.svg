@@ -1,0 +1,21 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1440" height="150" viewBox="0 0 1440 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Connected intelligence" opacity="0.18" clip-path="url(#clip0_0_4)">
+<path id="Connections" d="M1439.06 149.344L1183.03 108.668L1375.05 34.4932L1439.06 149.344ZM776.598 147.033L600.962 80.1826L952.235 56.3066L776.598 147.033ZM773.517 146.931L376.004 127.91L598.612 80.3584L773.517 146.931ZM1178.05 108.662L779.157 146.836L954.672 56.1738L1178.05 108.662ZM597.148 79.6475L372.211 127.698L211.919 41.4121L452.949 7.77344L597.148 79.6475ZM1373.19 34.1426L1181.09 108.348L956.08 55.4775L1067.96 0.512695L1373.19 34.1426Z" stroke="#53DAF0"/>
+<circle id="Connection node" cx="86.4" cy="100.5" r="3" fill="#53DAF0"/>
+<circle id="Connection node_2" cx="273.6" cy="60" r="3" fill="#53DAF0"/>
+<circle id="Connection node_3" cx="417.6" cy="114" r="3" fill="#53DAF0"/>
+<circle id="Connection node_4" cx="619.2" cy="84" r="3" fill="#53DAF0"/>
+<circle id="Connection node_5" cx="777.6" cy="126" r="3" fill="#53DAF0"/>
+<circle id="Connection node_6" cx="936" cy="69" r="3" fill="#53DAF0"/>
+<circle id="Connection node_7" cx="1137.6" cy="102" r="3" fill="#53DAF0"/>
+<circle id="Connection node_8" cx="1310.4" cy="55.5" r="3" fill="#53DAF0"/>
+<circle id="Connection node_9" cx="1368" cy="127.5" r="3" fill="#53DAF0"/>
+<circle id="Connection node_10" cx="489.6" cy="39" r="3" fill="#53DAF0"/>
+<circle id="Connection node_11" cx="1036.8" cy="34.5" r="3" fill="#53DAF0"/>
+</g>
+<defs>
+<clipPath id="clip0_0_4">
+<rect width="1440" height="150" fill="white"/>
+</clipPath>
+</defs>
+</svg>

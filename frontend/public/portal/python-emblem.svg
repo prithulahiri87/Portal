@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="62" height="62" viewBox="0 0 62 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Python emblem" clip-path="url(#clip0_0_16)">
+<path id="Python upper snake" d="M37.0615 0C17.6648 0 17.6648 4.65 17.6648 17.05V27.9H39.8324V32.55H9.35195C-3.11732 32.55 -3.11732 62 9.35195 62H17.6648V49.6C17.6648 38.75 25.9777 38.75 35.676 38.75H52.3017C60.6145 38.75 62 31 62 23.25V12.4C62 0 55.0726 0 37.0615 0Z" fill="#3A9DD1"/>
+<path id="Python lower snake" d="M24.9385 62C44.3352 62 44.3352 57.35 44.3352 44.95V34.1H22.1676V29.45H52.648C65.1173 29.45 65.1173 0 52.648 0H44.3352V12.4C44.3352 23.25 36.0223 23.25 26.324 23.25H9.69832C1.38547 23.25 0 31 0 38.75V49.6C0 62 6.92737 62 24.9385 62Z" fill="#F8CA56"/>
+<circle id="Snake eye" cx="25.5" cy="10.5" r="1.5" fill="white"/>
+<circle id="Snake eye_2" cx="35.5" cy="50.5" r="1.5" fill="white"/>
+</g>
+<defs>
+<clipPath id="clip0_0_16">
+<rect width="62" height="62" fill="white"/>
+</clipPath>
+</defs>
+</svg>

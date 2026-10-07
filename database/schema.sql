@@ -177,3 +177,99 @@ FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 DROP TRIGGER IF EXISTS students_updated_at ON students;
 CREATE TRIGGER students_updated_at BEFORE UPDATE ON students
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+ALTER TABLE students ADD COLUMN IF NOT EXISTS password_hash text;
+
+CREATE UNIQUE INDEX IF NOT EXISTS students_portal_email_idx
+  ON students (lower(email))
+  WHERE password_hash IS NOT NULL AND email IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS portal_sessions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  student_id uuid NOT NULL REFERENCES students (id) ON DELETE CASCADE,
+  token_hash text NOT NULL UNIQUE,
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS portal_sessions_student_idx ON portal_sessions (student_id);
+
+CREATE TABLE IF NOT EXISTS portal_media (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  file_name text NOT NULL,
+  content_type text NOT NULL,
+  bytes bytea NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS courses (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug text NOT NULL UNIQUE,
+  title text NOT NULL,
+  summary text NOT NULL,
+  price_inr numeric(12, 2) NOT NULL DEFAULT 0 CHECK (price_inr >= 0),
+  rating numeric(2, 1) NOT NULL DEFAULT 0 CHECK (rating >= 0 AND rating <= 5),
+  duration_weeks integer CHECK (duration_weeks IS NULL OR duration_weeks > 0),
+  learner_label text,
+  study_hours integer CHECK (study_hours IS NULL OR study_hours > 0),
+  category_slug text,
+  popular boolean NOT NULL DEFAULT false,
+  sort_order integer NOT NULL DEFAULT 0,
+  artwork_media_id uuid REFERENCES portal_media (id) ON DELETE SET NULL,
+  artwork_style text NOT NULL DEFAULT 'cover' CHECK (artwork_style IN ('cover', 'python')),
+  published boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS course_lessons (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  course_id uuid NOT NULL REFERENCES courses (id) ON DELETE CASCADE,
+  sort_order integer NOT NULL CHECK (sort_order > 0),
+  title text NOT NULL,
+  body text NOT NULL,
+  media_id uuid REFERENCES portal_media (id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (course_id, sort_order)
+);
+
+CREATE TABLE IF NOT EXISTS portal_blocks (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  section text NOT NULL,
+  sort_order integer NOT NULL DEFAULT 0,
+  title text,
+  subtitle text,
+  body text,
+  media_id uuid REFERENCES portal_media (id) ON DELETE SET NULL,
+  link_slug text,
+  extra jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS enrollments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  student_id uuid NOT NULL REFERENCES students (id) ON DELETE CASCADE,
+  course_id uuid NOT NULL REFERENCES courses (id) ON DELETE CASCADE,
+  status text NOT NULL DEFAULT 'Enrolled' CHECK (status IN ('Enrolled', 'Completed', 'Withdrawn')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (student_id, course_id)
+);
+
+CREATE INDEX IF NOT EXISTS courses_popular_idx ON courses (popular, sort_order);
+CREATE INDEX IF NOT EXISTS course_lessons_course_idx ON course_lessons (course_id, sort_order);
+CREATE INDEX IF NOT EXISTS portal_blocks_section_idx ON portal_blocks (section, sort_order);
+CREATE INDEX IF NOT EXISTS enrollments_student_idx ON enrollments (student_id);
+
+DROP TRIGGER IF EXISTS courses_updated_at ON courses;
+CREATE TRIGGER courses_updated_at BEFORE UPDATE ON courses
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS course_lessons_updated_at ON course_lessons;
+CREATE TRIGGER course_lessons_updated_at BEFORE UPDATE ON course_lessons
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS portal_blocks_updated_at ON portal_blocks;
+CREATE TRIGGER portal_blocks_updated_at BEFORE UPDATE ON portal_blocks
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
