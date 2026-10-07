@@ -273,3 +273,183 @@ FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 DROP TRIGGER IF EXISTS portal_blocks_updated_at ON portal_blocks;
 CREATE TRIGGER portal_blocks_updated_at BEFORE UPDATE ON portal_blocks
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE IF NOT EXISTS course_modules (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  course_id uuid NOT NULL REFERENCES courses (id) ON DELETE CASCADE,
+  week_number integer NOT NULL CHECK (week_number > 0),
+  title text NOT NULL,
+  details text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (course_id, week_number)
+);
+
+CREATE TABLE IF NOT EXISTS course_module_files (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  module_id uuid NOT NULL REFERENCES course_modules (id) ON DELETE CASCADE,
+  file_name text NOT NULL,
+  content_type text,
+  lake_uri text,
+  media_id uuid REFERENCES portal_media (id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (lake_uri IS NOT NULL OR media_id IS NOT NULL),
+  CHECK (lake_uri IS NULL OR lake_uri LIKE 'lake://%')
+);
+
+CREATE INDEX IF NOT EXISTS course_modules_course_idx ON course_modules (course_id, week_number);
+CREATE INDEX IF NOT EXISTS course_module_files_module_idx ON course_module_files (module_id);
+
+DROP TRIGGER IF EXISTS course_modules_updated_at ON course_modules;
+CREATE TRIGGER course_modules_updated_at BEFORE UPDATE ON course_modules
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE OR REPLACE VIEW course_catalog AS
+SELECT
+  c.id,
+  c.slug,
+  c.title,
+  c.summary,
+  c.price_inr,
+  c.rating,
+  c.duration_weeks,
+  c.learner_label,
+  c.study_hours,
+  c.category_slug,
+  c.popular,
+  c.sort_order,
+  c.published,
+  c.created_at,
+  c.updated_at,
+  (SELECT COUNT(*)::int FROM course_lessons AS lesson WHERE lesson.course_id = c.id) AS lesson_count,
+  (SELECT COUNT(*)::int FROM course_modules AS module WHERE module.course_id = c.id) AS module_count
+FROM courses AS c;
+
+CREATE TABLE IF NOT EXISTS teachers (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  course_id uuid NOT NULL REFERENCES courses (id) ON DELETE CASCADE,
+  first_name text NOT NULL,
+  last_name text NOT NULL,
+  email text,
+  phone text,
+  teacher_number text NOT NULL UNIQUE,
+  status text NOT NULL DEFAULT 'Active' CHECK (status IN ('Active', 'Inactive')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS teachers_course_idx ON teachers (course_id);
+CREATE UNIQUE INDEX IF NOT EXISTS teachers_one_active_course_idx
+  ON teachers (course_id)
+  WHERE status = 'Active';
+
+ALTER TABLE enrollments ADD COLUMN IF NOT EXISTS teacher_id uuid REFERENCES teachers (id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS enrollments_teacher_idx ON enrollments (teacher_id);
+
+DROP TRIGGER IF EXISTS teachers_updated_at ON teachers;
+CREATE TRIGGER teachers_updated_at BEFORE UPDATE ON teachers
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE OR REPLACE FUNCTION teacher_for_course(target uuid)
+RETURNS uuid
+LANGUAGE sql
+STABLE
+AS $$
+  SELECT id
+  FROM teachers
+  WHERE course_id = target AND status = 'Active'
+  ORDER BY created_at
+  LIMIT 1
+$$;
+
+ALTER TABLE enrollments ADD COLUMN IF NOT EXISTS weeks_completed integer NOT NULL DEFAULT 0;
+ALTER TABLE enrollments DROP CONSTRAINT IF EXISTS enrollments_weeks_completed_check;
+ALTER TABLE enrollments ADD CONSTRAINT enrollments_weeks_completed_check CHECK (weeks_completed >= 0);
+
+CREATE TABLE IF NOT EXISTS assignments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  course_id uuid NOT NULL REFERENCES courses (id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('interval', 'completion')),
+  after_week integer NOT NULL CHECK (after_week > 0),
+  title text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (course_id, kind, after_week)
+);
+
+CREATE TABLE IF NOT EXISTS assignment_questions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  assignment_id uuid NOT NULL REFERENCES assignments (id) ON DELETE CASCADE,
+  sort_order integer NOT NULL CHECK (sort_order > 0),
+  question text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (assignment_id, sort_order)
+);
+
+CREATE TABLE IF NOT EXISTS student_assignments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  student_id uuid NOT NULL REFERENCES students (id) ON DELETE CASCADE,
+  course_id uuid NOT NULL REFERENCES courses (id) ON DELETE CASCADE,
+  assignment_id uuid NOT NULL REFERENCES assignments (id) ON DELETE CASCADE,
+  enrollment_id uuid REFERENCES enrollments (id) ON DELETE CASCADE,
+  status text NOT NULL DEFAULT 'Assigned' CHECK (status IN ('Assigned', 'Submitted')),
+  assigned_at timestamptz NOT NULL DEFAULT now(),
+  submitted_at timestamptz,
+  UNIQUE (student_id, assignment_id)
+);
+
+CREATE TABLE IF NOT EXISTS student_assignment_answers (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  student_assignment_id uuid NOT NULL REFERENCES student_assignments (id) ON DELETE CASCADE,
+  question_id uuid REFERENCES assignment_questions (id) ON DELETE SET NULL,
+  sort_order integer NOT NULL CHECK (sort_order > 0),
+  question text NOT NULL,
+  answer text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (student_assignment_id, sort_order)
+);
+
+CREATE INDEX IF NOT EXISTS assignments_course_idx ON assignments (course_id, after_week);
+CREATE INDEX IF NOT EXISTS assignment_questions_assignment_idx ON assignment_questions (assignment_id, sort_order);
+CREATE INDEX IF NOT EXISTS student_assignments_student_idx ON student_assignments (student_id, course_id);
+CREATE INDEX IF NOT EXISTS student_assignment_answers_parent_idx ON student_assignment_answers (student_assignment_id);
+
+DROP TRIGGER IF EXISTS assignments_updated_at ON assignments;
+CREATE TRIGGER assignments_updated_at BEFORE UPDATE ON assignments
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE OR REPLACE FUNCTION issue_student_assignments(target_enrollment uuid)
+RETURNS void
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  rec record;
+BEGIN
+  SELECT e.student_id, e.course_id, e.weeks_completed, COALESCE(c.duration_weeks, 0) AS duration_weeks
+  INTO rec
+  FROM enrollments AS e
+  JOIN courses AS c ON c.id = e.course_id
+  WHERE e.id = target_enrollment;
+  IF rec.student_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  INSERT INTO student_assignments (student_id, course_id, assignment_id, enrollment_id)
+  SELECT rec.student_id, rec.course_id, assignment.id, target_enrollment
+  FROM assignments AS assignment
+  WHERE assignment.course_id = rec.course_id
+    AND assignment.kind = 'interval'
+    AND assignment.after_week <= rec.weeks_completed
+  ON CONFLICT (student_id, assignment_id) DO NOTHING;
+
+  IF rec.duration_weeks > 0 AND rec.weeks_completed >= rec.duration_weeks THEN
+    UPDATE enrollments SET status = 'Completed' WHERE id = target_enrollment AND status = 'Enrolled';
+    INSERT INTO student_assignments (student_id, course_id, assignment_id, enrollment_id)
+    SELECT rec.student_id, rec.course_id, assignment.id, target_enrollment
+    FROM assignments AS assignment
+    WHERE assignment.course_id = rec.course_id
+      AND assignment.kind = 'completion'
+    ON CONFLICT (student_id, assignment_id) DO NOTHING;
+  END IF;
+END;
+$$;

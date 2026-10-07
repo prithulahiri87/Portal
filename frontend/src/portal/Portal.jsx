@@ -113,19 +113,14 @@ export function Portal({ route }) {
   }
   if (!home) return <div className="portal"><p className="portal-status">Loading the home page…</p></div>;
 
-  const brand = home.brand;
   return (
     <div className="portal">
       <header className="portal-nav">
         <div className="nav-inner">
           <button type="button" className="brand-lockup" onClick={() => { window.location.hash = 'home'; }}>
-            {brand?.imageUrl && <img className="asset" alt="" src={brand.imageUrl} width={68} height={43} />}
-            <span className="wordmark">
-              <strong>{brand?.title} <span>{brand?.subtitle}</span></strong>
-              <small>{brand?.body}</small>
-            </span>
+            <img className="brand-logo" src="/portal/montora-logo.jpg" alt="Montora AI Education Institute" />
           </button>
-          <nav className="nav-links">
+          <nav className="nav-links" aria-label="Primary">
             <span className="menu-wrap">
               <button type="button" aria-expanded={menu === 'courses'} onClick={() => setMenu(menu === 'courses' ? '' : 'courses')}>Explore Courses⌄</button>
               {menu === 'courses' && (
@@ -146,6 +141,8 @@ export function Portal({ route }) {
                 </span>
               )}
             </span>
+          </nav>
+          <div className="nav-auth">
             {session ? (
               <span className="nav-user">
                 <span>{session.firstName}</span>
@@ -154,7 +151,7 @@ export function Portal({ route }) {
             ) : (
               <button type="button" className="portal-pill" onClick={() => setAuth('login')}>Log in / Sign Up</button>
             )}
-          </nav>
+          </div>
         </div>
       </header>
       {route.name === 'course' ? (
@@ -179,7 +176,7 @@ export function Portal({ route }) {
       )}
       <footer className="portal-footer">
         <div className="footer-inner">
-          <p className="footer-brand">{home.footer?.title}</p>
+          <img className="footer-logo" src="/portal/montora-logo.jpg" alt="Montora AI Education Institute" />
           <div className="footer-links">
             {(home.footerLinks || []).map((link) => (
               <button key={link.id} type="button" onClick={() => footerAction(link.title)}>{link.title}</button>

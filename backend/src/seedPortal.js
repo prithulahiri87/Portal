@@ -333,3 +333,121 @@ export async function seedPortal() {
     client.release();
   }
 }
+
+const COURSE_TEACHERS = [
+  ['generative-ai-foundation', 'Meera', 'Nair', 'meera.nair@example.com', 'TCH-1001'],
+  ['data-science-for-ml', 'Arjun', 'Desai', 'arjun.desai@example.com', 'TCH-1002'],
+  ['python-fundamentals', 'Priya', 'Shah', 'priya.shah@example.com', 'TCH-1003'],
+  ['ai-agent-development', 'Rahul', 'Menon', 'rahul.menon@example.com', 'TCH-1004'],
+  ['machine-learning-essentials', 'Fatima', 'Khan', 'fatima.khan@example.com', 'TCH-1005'],
+  ['cloud-mlops-basics', 'Rajesh', 'Iyer', 'rajesh.iyer@example.com', 'TCH-1006'],
+  ['microsoft-365-ai', 'Neha', 'Kapoor', 'neha.kapoor@example.com', 'TCH-1007'],
+];
+
+export async function seedCourseTeachers() {
+  for (const [slug, firstName, lastName, email, teacherNumber] of COURSE_TEACHERS) {
+    await pool.query(
+      `INSERT INTO teachers (course_id, first_name, last_name, email, teacher_number, status)
+       SELECT c.id, $2, $3, $4, $5, 'Active'
+       FROM courses c
+       WHERE c.slug = $1
+         AND NOT EXISTS (
+           SELECT 1 FROM teachers t WHERE t.course_id = c.id AND t.status = 'Active'
+         )`,
+      [slug, firstName, lastName, email, teacherNumber],
+    );
+  }
+  await pool.query(
+    `UPDATE enrollments AS enrollment
+     SET teacher_id = teacher_for_course(enrollment.course_id)
+     WHERE enrollment.status = 'Enrolled' AND enrollment.teacher_id IS NULL`,
+  );
+}
+
+export async function seedCourseModules() {
+  await pool.query(
+    `INSERT INTO course_modules (course_id, week_number, title, details)
+     SELECT c.id,
+            week.n,
+            COALESCE(lesson.title, c.title || ' · Week ' || week.n),
+            COALESCE(lesson.body, c.summary)
+     FROM courses AS c
+     CROSS JOIN LATERAL generate_series(1, COALESCE(c.duration_weeks, 1)) AS week(n)
+     LEFT JOIN course_lessons AS lesson
+       ON lesson.course_id = c.id AND lesson.sort_order = week.n
+     WHERE NOT EXISTS (
+       SELECT 1 FROM course_modules AS existing
+       WHERE existing.course_id = c.id AND existing.week_number = week.n
+     )`,
+  );
+  await pool.query(
+    `INSERT INTO course_module_files (module_id, file_name, content_type, media_id)
+     SELECT module.id, media.file_name, media.content_type, media.id
+     FROM course_modules AS module
+     JOIN course_lessons AS lesson
+       ON lesson.course_id = module.course_id AND lesson.sort_order = module.week_number
+     JOIN portal_media AS media ON media.id = lesson.media_id
+     WHERE NOT EXISTS (
+       SELECT 1 FROM course_module_files AS existing
+       WHERE existing.module_id = module.id AND existing.media_id = media.id
+     )`,
+  );
+}
+
+export async function seedCourseAssignments() {
+  await pool.query(
+    `INSERT INTO assignments (course_id, kind, after_week, title)
+     SELECT c.id, 'interval', week.n, c.title || ' · Week ' || week.n || ' assignment'
+     FROM courses AS c
+     CROSS JOIN LATERAL generate_series(3, c.duration_weeks, 3) AS week(n)
+     WHERE c.duration_weeks >= 3
+       AND NOT EXISTS (
+         SELECT 1 FROM assignments AS existing
+         WHERE existing.course_id = c.id AND existing.kind = 'interval' AND existing.after_week = week.n
+       )`,
+  );
+  await pool.query(
+    `INSERT INTO assignments (course_id, kind, after_week, title)
+     SELECT c.id, 'completion', GREATEST(c.duration_weeks, 1), c.title || ' · Course completion assignment'
+     FROM courses AS c
+     WHERE NOT EXISTS (
+       SELECT 1 FROM assignments AS existing
+       WHERE existing.course_id = c.id AND existing.kind = 'completion'
+     )`,
+  );
+  await pool.query(
+    `INSERT INTO assignment_questions (assignment_id, sort_order, question)
+     SELECT a.id, 1,
+       'After week ' || a.after_week || ' of ' || c.title || ', explain what you practiced in '
+       || COALESCE(m.title, c.title) || '. Use the course record, not a different syllabus.'
+     FROM assignments AS a
+     JOIN courses AS c ON c.id = a.course_id
+     LEFT JOIN course_modules AS m ON m.course_id = c.id AND m.week_number = a.after_week
+     WHERE a.kind = 'interval'
+       AND NOT EXISTS (
+         SELECT 1 FROM assignment_questions AS q WHERE q.assignment_id = a.id AND q.sort_order = 1
+       )`,
+  );
+  await pool.query(
+    `INSERT INTO assignment_questions (assignment_id, sort_order, question)
+     SELECT a.id, 2, 'What will you apply from ' || c.title || ' after week ' || a.after_week || '?'
+     FROM assignments AS a
+     JOIN courses AS c ON c.id = a.course_id
+     WHERE a.kind = 'interval'
+       AND NOT EXISTS (
+         SELECT 1 FROM assignment_questions AS q WHERE q.assignment_id = a.id AND q.sort_order = 2
+       )`,
+  );
+  await pool.query(
+    `INSERT INTO assignment_questions (assignment_id, sort_order, question)
+     SELECT a.id, 1,
+       'You finished ' || c.title || '. Summarize the course and name one result you can show from this record: ' || c.summary
+     FROM assignments AS a
+     JOIN courses AS c ON c.id = a.course_id
+     WHERE a.kind = 'completion'
+       AND NOT EXISTS (
+         SELECT 1 FROM assignment_questions AS q WHERE q.assignment_id = a.id AND q.sort_order = 1
+       )`,
+  );
+  await pool.query(`SELECT issue_student_assignments(id) FROM enrollments`);
+}

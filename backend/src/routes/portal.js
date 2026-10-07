@@ -211,14 +211,79 @@ router.get('/courses/:slug', wrap(async (req, res) => {
     `SELECT id, sort_order, title, body, media_id FROM course_lessons WHERE course_id = $1 ORDER BY sort_order`,
     [course.id],
   );
+  const modules = await pool.query(
+    `SELECT m.id, m.week_number, m.title, m.details,
+            COALESCE(
+              json_agg(
+                json_build_object(
+                  'id', f.id,
+                  'fileName', f.file_name,
+                  'contentType', f.content_type,
+                  'imageUrl', CASE WHEN f.media_id IS NULL THEN NULL ELSE '/api/portal/media/' || f.media_id END
+                )
+                ORDER BY f.created_at
+              ) FILTER (WHERE f.id IS NOT NULL),
+              '[]'::json
+            ) AS files
+     FROM course_modules m
+     LEFT JOIN course_module_files f ON f.module_id = m.id
+     WHERE m.course_id = $1
+     GROUP BY m.id
+     ORDER BY m.week_number`,
+    [course.id],
+  );
   const student = await sessionStudent(req);
   let enrolled = false;
+  let weeksCompleted = 0;
+  let assignedTeacher = null;
+  let studentAssignments = [];
   if (student) {
     const enrollment = await pool.query(
-      `SELECT id FROM enrollments WHERE student_id = $1 AND course_id = $2 AND status = 'Enrolled'`,
+      `SELECT e.id, e.weeks_completed, e.status, t.first_name, t.last_name, t.teacher_number
+       FROM enrollments e
+       LEFT JOIN teachers t ON t.id = e.teacher_id
+       WHERE e.student_id = $1 AND e.course_id = $2 AND e.status IN ('Enrolled', 'Completed')`,
       [student.id, course.id],
     );
     enrolled = Boolean(enrollment.rows[0]);
+    weeksCompleted = enrollment.rows[0]?.weeks_completed ?? 0;
+    if (enrollment.rows[0]?.first_name) {
+      assignedTeacher = {
+        name: `${enrollment.rows[0].first_name} ${enrollment.rows[0].last_name}`,
+        teacherNumber: enrollment.rows[0].teacher_number,
+      };
+    }
+    if (enrolled) {
+      const work = await pool.query(
+        `SELECT sa.id, sa.status, a.title, a.kind, a.after_week,
+                COALESCE(
+                  json_agg(json_build_object('id', q.id, 'sortOrder', q.sort_order, 'question', q.question) ORDER BY q.sort_order)
+                  FILTER (WHERE q.id IS NOT NULL),
+                  '[]'::json
+                ) AS questions,
+                COALESCE((
+                  SELECT json_agg(json_build_object('sortOrder', ans.sort_order, 'question', ans.question, 'answer', ans.answer) ORDER BY ans.sort_order)
+                  FROM student_assignment_answers AS ans
+                  WHERE ans.student_assignment_id = sa.id
+                ), '[]'::json) AS answers
+         FROM student_assignments AS sa
+         JOIN assignments AS a ON a.id = sa.assignment_id
+         LEFT JOIN assignment_questions AS q ON q.assignment_id = a.id
+         WHERE sa.student_id = $1 AND sa.course_id = $2
+         GROUP BY sa.id, a.title, a.kind, a.after_week
+         ORDER BY a.after_week, a.kind`,
+        [student.id, course.id],
+      );
+      studentAssignments = work.rows.map((row) => ({
+        id: row.id,
+        status: row.status,
+        title: row.title,
+        kind: row.kind,
+        afterWeek: row.after_week,
+        questions: row.questions,
+        answers: row.answers,
+      }));
+    }
   }
   res.set('Cache-Control', 'no-store');
   res.json({
@@ -230,6 +295,16 @@ router.get('/courses/:slug', wrap(async (req, res) => {
       imageUrl: mediaUrl(lesson.media_id),
     }))),
     enrolled,
+    weeksCompleted,
+    teacher: assignedTeacher,
+    assignments: studentAssignments,
+    modules: modules.rows.map((row) => ({
+      id: row.id,
+      weekNumber: row.week_number,
+      title: row.title,
+      details: row.details,
+      files: row.files,
+    })),
   });
 }));
 
@@ -309,10 +384,13 @@ router.post('/register', wrap(async (req, res) => {
     }
     if (!studentId) throw new HttpError(500, 'Could not assign a student number');
     if (course) {
-      await client.query(
-        `INSERT INTO enrollments (student_id, course_id) VALUES ($1, $2)`,
+      const enrolled = await client.query(
+        `INSERT INTO enrollments (student_id, course_id, teacher_id)
+         VALUES ($1, $2, teacher_for_course($2))
+         RETURNING id`,
         [studentId, course.id],
       );
+      await client.query('SELECT issue_student_assignments($1)', [enrolled.rows[0].id]);
     }
     const token = randomBytes(32).toString('base64url');
     await client.query(
@@ -372,18 +450,67 @@ router.post('/enroll', wrap(async (req, res) => {
   const courseSlug = requireText(req.body?.courseSlug, 'courseSlug', 80);
   const course = await loadCourseBySlug(courseSlug);
   if (!course) throw new HttpError(404, 'Course not found');
-  await pool.query(
-    `INSERT INTO enrollments (student_id, course_id)
-     VALUES ($1, $2)
-     ON CONFLICT (student_id, course_id) DO UPDATE SET status = 'Enrolled'`,
+  const enrolled = await pool.query(
+    `INSERT INTO enrollments (student_id, course_id, teacher_id)
+     VALUES ($1, $2, teacher_for_course($2))
+     ON CONFLICT (student_id, course_id) DO UPDATE
+       SET status = CASE WHEN enrollments.status = 'Completed' THEN enrollments.status ELSE 'Enrolled' END,
+           teacher_id = COALESCE(enrollments.teacher_id, EXCLUDED.teacher_id)
+     RETURNING id`,
     [student.id, course.id],
   );
+  await pool.query('SELECT issue_student_assignments($1)', [enrolled.rows[0].id]);
   await pool.query(
     `UPDATE students SET program_name = COALESCE(program_name, $2) WHERE id = $1`,
     [student.id, course.title],
   );
   res.set('Cache-Control', 'no-store');
   res.status(201).json({ enrolled: true, courseSlug: course.slug });
+}));
+
+router.post('/assignments/:id/submit', wrap(async (req, res) => {
+  const student = await sessionStudent(req);
+  if (!student) throw new HttpError(401, 'Log in to submit an assignment');
+  const current = await pool.query(
+    `SELECT sa.id, sa.status, sa.assignment_id
+     FROM student_assignments sa
+     WHERE sa.id = $1 AND sa.student_id = $2`,
+    [req.params.id, student.id],
+  );
+  if (!current.rows[0]) throw new HttpError(404, 'Assignment not found');
+  if (current.rows[0].status === 'Submitted') throw new HttpError(409, 'This assignment is already submitted');
+  const questions = await pool.query(
+    'SELECT id, sort_order, question FROM assignment_questions WHERE assignment_id = $1 ORDER BY sort_order',
+    [current.rows[0].assignment_id],
+  );
+  const answers = Array.isArray(req.body?.answers) ? req.body.answers : [];
+  const byQuestion = new Map(answers.map((item) => [item.questionId, blankToNull(item.answer)]));
+  if (questions.rows.some((question) => !byQuestion.get(question.id))) {
+    throw new HttpError(400, 'Answer every question before submitting');
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    for (const question of questions.rows) {
+      await client.query(
+        `INSERT INTO student_assignment_answers
+          (student_assignment_id, question_id, sort_order, question, answer)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [current.rows[0].id, question.id, question.sort_order, question.question, byQuestion.get(question.id)],
+      );
+    }
+    await client.query(
+      `UPDATE student_assignments SET status = 'Submitted', submitted_at = now() WHERE id = $1`,
+      [current.rows[0].id],
+    );
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+  res.status(201).json({ submitted: true });
 }));
 
 export default router;

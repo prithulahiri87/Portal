@@ -87,6 +87,37 @@ router.get('/', wrap(async (_req, res) => {
   });
 }));
 
+router.get('/course-catalog', wrap(async (req, res) => {
+  const params = [];
+  const where = [];
+  if (req.query.q) {
+    params.push(`%${String(req.query.q)}%`);
+    where.push(`(title ILIKE $${params.length} OR slug ILIKE $${params.length} OR COALESCE(category_slug, '') ILIKE $${params.length})`);
+  }
+  const { rows } = await pool.query(
+    `SELECT * FROM course_catalog ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY sort_order, title`,
+    params,
+  );
+  res.json(rows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    summary: row.summary,
+    priceInr: Number(row.price_inr),
+    rating: Number(row.rating),
+    durationWeeks: row.duration_weeks,
+    learnerLabel: row.learner_label,
+    studyHours: row.study_hours,
+    categorySlug: row.category_slug,
+    popular: row.popular,
+    sortOrder: row.sort_order,
+    published: row.published,
+    lessonCount: row.lesson_count,
+    moduleCount: row.module_count,
+    updatedAt: row.updated_at,
+  })));
+}));
+
 router.post('/media', wrap(async (req, res) => {
   const image = decodeImagePayload(req.body ?? {});
   const { rows } = await pool.query(
@@ -204,6 +235,112 @@ router.patch('/blocks/:id', wrap(async (req, res) => {
     ],
   );
   res.json({ ok: true });
+}));
+
+function mapModule(row, files) {
+  return {
+    id: row.id,
+    courseId: row.course_id,
+    weekNumber: row.week_number,
+    title: row.title,
+    details: row.details,
+    files,
+  };
+}
+
+function mapModuleFile(row) {
+  return {
+    id: row.id,
+    fileName: row.file_name,
+    contentType: row.content_type,
+    lakeUri: row.lake_uri,
+    mediaId: row.media_id,
+    imageUrl: row.media_id ? `/api/portal/media/${row.media_id}` : null,
+  };
+}
+
+async function modulesForCourse(courseId) {
+  const modules = await pool.query(
+    'SELECT * FROM course_modules WHERE course_id = $1 ORDER BY week_number',
+    [courseId],
+  );
+  if (!modules.rows.length) return [];
+  const files = await pool.query(
+    `SELECT * FROM course_module_files WHERE module_id = ANY($1::uuid[]) ORDER BY created_at`,
+    [modules.rows.map((row) => row.id)],
+  );
+  const byModule = new Map();
+  for (const file of files.rows) {
+    const list = byModule.get(file.module_id) || [];
+    list.push(mapModuleFile(file));
+    byModule.set(file.module_id, list);
+  }
+  return modules.rows.map((row) => mapModule(row, byModule.get(row.id) || []));
+}
+
+router.get('/courses/:id/modules', wrap(async (req, res) => {
+  await courseOr404(req.params.id);
+  res.json(await modulesForCourse(req.params.id));
+}));
+
+router.post('/courses/:id/modules', wrap(async (req, res) => {
+  await courseOr404(req.params.id);
+  const weekNumber = optionalInt(req.body?.weekNumber, 'weekNumber');
+  if (!weekNumber) throw new HttpError(400, 'weekNumber is required');
+  const inserted = await pool.query(
+    `INSERT INTO course_modules (course_id, week_number, title, details)
+     VALUES ($1, $2, $3, $4)
+     RETURNING id`,
+    [
+      req.params.id,
+      weekNumber,
+      text(req.body?.title, 'title', 200),
+      text(req.body?.details, 'details', 8000),
+    ],
+  );
+  const modules = await modulesForCourse(req.params.id);
+  res.status(201).json(modules.find((module) => module.id === inserted.rows[0].id));
+}));
+
+router.patch('/modules/:id', wrap(async (req, res) => {
+  const current = await pool.query('SELECT * FROM course_modules WHERE id = $1', [req.params.id]);
+  if (!current.rows[0]) throw new HttpError(404, 'Course module not found');
+  const row = current.rows[0];
+  const body = req.body ?? {};
+  await pool.query(
+    `UPDATE course_modules SET week_number = $2, title = $3, details = $4 WHERE id = $1`,
+    [
+      req.params.id,
+      body.weekNumber === undefined ? row.week_number : optionalInt(body.weekNumber, 'weekNumber'),
+      text(body.title === undefined ? row.title : body.title, 'title', 200),
+      text(body.details === undefined ? row.details : body.details, 'details', 8000),
+    ],
+  );
+  const modules = await modulesForCourse(row.course_id);
+  res.json(modules.find((module) => module.id === row.id));
+}));
+
+router.post('/modules/:id/files', wrap(async (req, res) => {
+  const current = await pool.query('SELECT id FROM course_modules WHERE id = $1', [req.params.id]);
+  if (!current.rows[0]) throw new HttpError(404, 'Course module not found');
+  const fileName = text(req.body?.fileName, 'fileName', 240);
+  const lakeUri = blankToNull(req.body?.lakeUri);
+  const mediaId = blankToNull(req.body?.mediaId);
+  if (!lakeUri && !mediaId) throw new HttpError(400, 'lakeUri or mediaId is required');
+  if (lakeUri && !String(lakeUri).startsWith('lake://')) throw new HttpError(400, 'lakeUri must start with lake://');
+  const inserted = await pool.query(
+    `INSERT INTO course_module_files (module_id, file_name, content_type, lake_uri, media_id)
+     VALUES ($1, $2, $3, $4, $5)
+     RETURNING *`,
+    [req.params.id, fileName, blankToNull(req.body?.contentType), lakeUri, mediaId],
+  );
+  res.status(201).json(mapModuleFile(inserted.rows[0]));
+}));
+
+router.delete('/module-files/:id', wrap(async (req, res) => {
+  const { rowCount } = await pool.query('DELETE FROM course_module_files WHERE id = $1', [req.params.id]);
+  if (!rowCount) throw new HttpError(404, 'Module file not found');
+  res.status(204).end();
 }));
 
 export default router;

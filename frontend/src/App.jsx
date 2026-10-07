@@ -9,13 +9,19 @@ import { Quotes } from './views/Quotes.jsx';
 import { Portal } from './portal/Portal.jsx';
 import { Students } from './views/Students.jsx';
 import { Catalog } from './views/Catalog.jsx';
+import { Courses } from './views/Courses.jsx';
+import { Teachers } from './views/Teachers.jsx';
+import { Assignments } from './views/Assignments.jsx';
 
 const NAV = [
   ['dashboard', 'Desk'],
   ['leads', 'Leads'],
   ['accounts', 'Accounts'],
   ['students', 'Students'],
-  ['catalog', 'Courses'],
+  ['courses', 'Courses'],
+  ['teachers', 'Teachers'],
+  ['assignments', 'Assignments'],
+  ['catalog', 'Catalog'],
   ['contacts', 'Contacts'],
   ['opportunities', 'Opportunities'],
   ['quotes', 'Quotes'],
@@ -53,7 +59,8 @@ function Desk({ view: routeView }) {
 
   useEffect(() => {
     setView(routeView);
-    document.title = 'Admissions desk';
+    const label = NAV.find(([id]) => id === routeView)?.[1] || 'Desk';
+    document.title = `Montora AI · ${label}`;
   }, [routeView]);
 
   function open(id) {
@@ -69,8 +76,9 @@ function Desk({ view: routeView }) {
   return (
     <div className="app">
       <aside className="rail">
-        <p className="brand">SPL Education Portal</p>
-        <p className="brand-sub">Educational admissions CRM</p>
+        <button type="button" className="brand-lockup" onClick={() => open('dashboard')}>
+          <img className="brand-logo" src="/portal/montora-logo.jpg" alt="Montora AI Education Institute" />
+        </button>
         <nav>
           {NAV.map(([id, label]) => (
             <button key={id} type="button" className={view === id ? 'nav-on' : ''} onClick={() => open(id)}>
@@ -93,6 +101,9 @@ function Desk({ view: routeView }) {
         {meta && view === 'leads' && <Leads meta={meta} />}
         {meta && view === 'accounts' && <Accounts meta={meta} />}
         {meta && view === 'students' && <Students meta={meta} />}
+        {meta && view === 'courses' && <Courses />}
+        {meta && view === 'teachers' && <Teachers />}
+        {meta && view === 'assignments' && <Assignments />}
         {meta && view === 'catalog' && <Catalog />}
         {meta && view === 'contacts' && <Contacts meta={meta} />}
         {meta && view === 'opportunities' && <Opportunities meta={meta} />}
