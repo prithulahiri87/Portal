@@ -90,6 +90,40 @@ router.get('/', wrap(async (req, res) => {
   });
 }));
 
+router.post('/', wrap(async (req, res) => {
+  const courseId = String(req.body?.courseId || '').trim();
+  const title = String(req.body?.title || '').trim();
+  const kind = req.body?.kind === 'completion' ? 'completion' : 'interval';
+  const afterWeek = Number(req.body?.afterWeek);
+  if (!courseId) throw new HttpError(400, 'Course id is required');
+  if (!title) throw new HttpError(400, 'Title is required');
+  if (!Number.isInteger(afterWeek) || afterWeek < 1) throw new HttpError(400, 'After week is invalid');
+  const { rows } = await pool.query(
+    `INSERT INTO assignments (course_id, kind, after_week, title)
+     VALUES ($1, $2, $3, $4)
+     RETURNING id`,
+    [courseId, kind, afterWeek, title],
+  );
+  res.status(201).json({ id: rows[0].id });
+}));
+
+router.patch('/:id', wrap(async (req, res) => {
+  const current = await pool.query('SELECT * FROM assignments WHERE id = $1', [req.params.id]);
+  if (!current.rows[0]) throw new HttpError(404, 'Assignment not found');
+  const row = current.rows[0];
+  const title = req.body?.title === undefined ? row.title : String(req.body.title).trim();
+  const kind = req.body?.kind === undefined ? row.kind : req.body.kind;
+  const afterWeek = req.body?.afterWeek === undefined ? row.after_week : Number(req.body.afterWeek);
+  if (!title) throw new HttpError(400, 'Title is required');
+  if (!['interval', 'completion'].includes(kind)) throw new HttpError(400, 'Kind is invalid');
+  if (!Number.isInteger(afterWeek) || afterWeek < 1) throw new HttpError(400, 'After week is invalid');
+  await pool.query(
+    'UPDATE assignments SET title = $2, kind = $3, after_week = $4 WHERE id = $1',
+    [req.params.id, title, kind, afterWeek],
+  );
+  res.json({ ok: true });
+}));
+
 router.patch('/enrollments/:id/progress', wrap(async (req, res) => {
   const weeks = Number(req.body?.weeksCompleted);
   if (!Number.isInteger(weeks) || weeks < 0 || weeks > 1000) throw new HttpError(400, 'weeksCompleted is invalid');

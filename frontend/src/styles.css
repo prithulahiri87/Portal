@@ -57,6 +57,19 @@ code { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.86em;
   font-weight: 700;
 }
 .rail nav button.nav-on { background: var(--teal); color: #fff; }
+.admin-tables { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+.admin-tables button {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 10px;
+  color: var(--navy);
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.admin-tables button.on { background: var(--teal); color: #fff; border-color: var(--teal); }
+.admin-tables span { font-size: 12px; opacity: 0.8; }
 
 main { padding: 28px 32px 72px; }
 h1, h2, h3 { font-family: Arimo, "Segoe UI", sans-serif; font-weight: 700; letter-spacing: -0.02em; color: var(--navy); }

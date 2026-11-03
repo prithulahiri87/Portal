@@ -29,13 +29,13 @@ export function Quotes({ meta }) {
           <h1>Quotes</h1>
           <p className="lede">A priced offer for an opportunity. Line totals roll up to the quote. Scholarships use a negative price.</p>
         </div>
-        <button type="button" className="primary" onClick={() => setCreating(true)}>New quote</button>
+        <button type="button" className="primary" onClick={() => setCreating(true)}>Add</button>
       </div>
       <Banner message={error} />
       <div className="split">
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Number</th><th>Name</th><th>Status</th><th className="num">Total</th></tr></thead>
+            <thead><tr><th>Number</th><th>Name</th><th>Status</th><th className="num">Total</th><th>Edit</th></tr></thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id} className={selected?.id === row.id ? 'clickable active' : 'clickable'} onClick={() => open(row.id).catch((err) => setError(err.message))}>
@@ -43,6 +43,7 @@ export function Quotes({ meta }) {
                   <td>{row.name}<div className="muted">{row.opportunityName}</div></td>
                   <td><span className="pill">{row.status}</span></td>
                   <td className="num">{formatMoney(row.total)}</td>
+                  <td><button type="button" className="ghost" onClick={(event) => { event.stopPropagation(); open(row.id).catch((err) => setError(err.message)); }}>Edit</button></td>
                 </tr>
               ))}
             </tbody>
@@ -83,13 +84,24 @@ function QuoteDetail({ meta, quote, onChange, onError, onReload }) {
     } catch (err) { onError(err.message); }
   }
 
+  function editLine(item) {
+    setLine({
+      id: item.id,
+      productName: item.productName,
+      description: item.description || '',
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      discountPercent: item.discountPercent || 0,
+    });
+  }
+
   async function addLine(event) {
     event.preventDefault();
     try {
-      const next = await api(`/api/quotes/${quote.id}/line-items`, {
-        method: 'POST',
-        body: { ...line, quantity: Number(line.quantity), unitPrice: Number(line.unitPrice), discountPercent: Number(line.discountPercent) },
-      });
+      const body = { ...line, quantity: Number(line.quantity), unitPrice: Number(line.unitPrice), discountPercent: Number(line.discountPercent) };
+      const next = line.id
+        ? await api(`/api/quotes/${quote.id}/line-items/${line.id}`, { method: 'PATCH', body })
+        : await api(`/api/quotes/${quote.id}/line-items`, { method: 'POST', body });
       onChange(next);
       setLine({ productName: '', description: '', quantity: 1, unitPrice: 0, discountPercent: 0 });
       await onReload();
@@ -114,7 +126,7 @@ function QuoteDetail({ meta, quote, onChange, onError, onReload }) {
       </Field>
       <div className="table-wrap" style={{ marginTop: 12 }}>
         <table>
-          <thead><tr><th>Product</th><th className="num">Qty</th><th className="num">Price</th><th className="num">Total</th><th></th></tr></thead>
+          <thead><tr><th>Product</th><th className="num">Qty</th><th className="num">Price</th><th className="num">Total</th><th>Edit</th></tr></thead>
           <tbody>
             {quote.lineItems.map((item) => (
               <tr key={item.id}>
@@ -122,7 +134,10 @@ function QuoteDetail({ meta, quote, onChange, onError, onReload }) {
                 <td className="num">{item.quantity}</td>
                 <td className="num">{formatMoney(item.unitPrice)}</td>
                 <td className="num">{formatMoney(item.lineTotal)}</td>
-                <td><button type="button" className="ghost" onClick={() => removeLine(item.id)}>Remove</button></td>
+                <td>
+                  <button type="button" className="ghost" onClick={() => editLine(item)}>Edit</button>
+                  <button type="button" className="ghost" onClick={() => removeLine(item.id)}>Remove</button>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -138,7 +153,7 @@ function QuoteDetail({ meta, quote, onChange, onError, onReload }) {
         <Field label="Quantity"><input type="number" min="0.01" step="0.01" value={line.quantity} onChange={(e) => setLine({ ...line, quantity: e.target.value })} /></Field>
         <Field label="Unit price"><input type="number" step="0.01" value={line.unitPrice} onChange={(e) => setLine({ ...line, unitPrice: e.target.value })} /></Field>
         <Field label="Discount %"><input type="number" min="0" max="100" step="0.01" value={line.discountPercent} onChange={(e) => setLine({ ...line, discountPercent: e.target.value })} /></Field>
-        <div className="actions"><button className="primary" type="submit">Add line</button></div>
+        <div className="actions"><button className="primary" type="submit">{line.id ? 'Save line' : 'Add'}</button></div>
       </form>
       <Documents relatedType="Quote" relatedId={quote.id} />
     </div>

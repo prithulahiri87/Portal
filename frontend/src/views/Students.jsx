@@ -36,7 +36,7 @@ export function Students({ meta }) {
           enrollmentStatus: 'Applicant',
           studentNumber: '',
           startDate: '',
-        })}>New student</button>
+        })}>Add</button>
       </div>
       <input className="search" placeholder="Search name, number, or account" value={query} onChange={(event) => {
         setQuery(event.target.value);
@@ -45,7 +45,7 @@ export function Students({ meta }) {
       <Banner message={error} />
       <div className="table-wrap" style={{ marginTop: 14 }}>
         <table>
-          <thead><tr><th>Student</th><th>Account</th><th>Program</th><th>Status</th><th>Number</th></tr></thead>
+          <thead><tr><th>Student</th><th>Account</th><th>Program</th><th>Status</th><th>Number</th><th>Edit</th></tr></thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.id} className="clickable" onClick={() => setEditing(row)}>
@@ -54,6 +54,7 @@ export function Students({ meta }) {
                 <td>{row.programName}</td>
                 <td><span className="pill">{row.enrollmentStatus}</span></td>
                 <td>{row.studentNumber}</td>
+                <td><button type="button" className="ghost" onClick={(event) => { event.stopPropagation(); setEditing(row); }}>Edit</button></td>
               </tr>
             ))}
           </tbody>

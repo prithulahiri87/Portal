@@ -32,7 +32,7 @@ export function Leads({ meta }) {
           <h1>Leads</h1>
           <p className="lede">People who have inquired and are not yet an account.</p>
         </div>
-        <button type="button" className="primary" onClick={() => setEditing({ ...EMPTY })}>New lead</button>
+        <button type="button" className="primary" onClick={() => setEditing({ ...EMPTY })}>Add</button>
       </div>
       <input className="search" placeholder="Search name, school, or program" value={query} onChange={(event) => {
         setQuery(event.target.value);
@@ -42,7 +42,7 @@ export function Leads({ meta }) {
       <div className="table-wrap" style={{ marginTop: 14 }}>
         <table>
           <thead>
-            <tr><th>Name</th><th>Program</th><th>Source</th><th>Status</th><th>Rating</th></tr>
+            <tr><th>Name</th><th>Program</th><th>Source</th><th>Status</th><th>Rating</th><th>Edit</th></tr>
           </thead>
           <tbody>
             {rows.map((row) => (
@@ -52,6 +52,7 @@ export function Leads({ meta }) {
                 <td>{row.leadSource}</td>
                 <td><span className="pill">{row.status}</span></td>
                 <td>{row.rating}</td>
+                <td><button type="button" className="ghost" onClick={(event) => { event.stopPropagation(); setEditing(row); }}>Edit</button></td>
               </tr>
             ))}
           </tbody>

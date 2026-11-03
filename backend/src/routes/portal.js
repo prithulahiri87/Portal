@@ -68,6 +68,27 @@ function requireEmail(value) {
   return email;
 }
 
+const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+function readPhoto(body) {
+  const encoded = body?.photoBase64;
+  if (!encoded) return null;
+  const type = String(body.photoContentType || '');
+  if (!PHOTO_TYPES.has(type)) throw new HttpError(400, 'Picture must be a JPEG, PNG, or WebP image');
+  let bytes;
+  try {
+    bytes = Buffer.from(String(encoded), 'base64');
+  } catch {
+    throw new HttpError(400, 'Picture could not be read');
+  }
+  if (bytes.length < 1 || bytes.length > 100000) throw new HttpError(400, 'Picture must be under 100 KB');
+  const jpeg = type === 'image/jpeg' && bytes[0] === 0xff && bytes[1] === 0xd8;
+  const png = type === 'image/png' && bytes[0] === 0x89 && bytes[1] === 0x50;
+  const webp = type === 'image/webp' && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
+  if (!jpeg && !png && !webp) throw new HttpError(400, 'Picture could not be read');
+  return { bytes, type };
+}
+
 function requirePassword(value) {
   const password = String(value || '');
   if (password.length < 8 || password.length > 128) throw new HttpError(400, 'password must be 8 to 128 characters');
@@ -152,9 +173,15 @@ router.get('/media/:id', wrap(async (req, res) => {
 }));
 
 router.get('/home', wrap(async (_req, res) => {
-  const [blocks, courses] = await Promise.all([
+  const [blocks, courses, classes] = await Promise.all([
     pool.query('SELECT * FROM portal_blocks ORDER BY section, sort_order, title'),
     pool.query(`SELECT * FROM courses WHERE published = true AND popular = true ORDER BY sort_order, title`),
+    pool.query(
+      `SELECT grade, verb, summary, annual_hours
+       FROM school_classes
+       WHERE board_id = (SELECT id FROM boards WHERE code = 'CBSE')
+       ORDER BY grade`,
+    ),
   ]);
   const grouped = {};
   for (const block of blocks.rows.map(mapBlock)) {
@@ -178,6 +205,12 @@ router.get('/home', wrap(async (_req, res) => {
     footerLinks: grouped.footer_link || [],
     footerSocial: grouped.footer_social || [],
     popularCourses: courses.rows.map((row) => mapCourse(row)),
+    classes: classes.rows.map((row) => ({
+      grade: row.grade,
+      verb: row.verb,
+      summary: row.summary,
+      annualHours: row.annual_hours,
+    })),
   });
 }));
 
@@ -308,6 +341,20 @@ router.get('/courses/:slug', wrap(async (req, res) => {
   });
 }));
 
+router.get('/me/photo', wrap(async (req, res) => {
+  const student = await sessionStudent(req);
+  if (!student) throw new HttpError(401, 'Log in to view your picture');
+  const { rows } = await pool.query(
+    'SELECT photo, photo_content_type FROM students WHERE id = $1',
+    [student.id],
+  );
+  if (!rows[0]?.photo) throw new HttpError(404, 'No picture saved');
+  res.set('Cache-Control', 'private, max-age=300');
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.type(rows[0].photo_content_type);
+  res.send(rows[0].photo);
+}));
+
 router.get('/me', wrap(async (req, res) => {
   const student = await sessionStudent(req);
   res.set('Cache-Control', 'no-store');
@@ -322,6 +369,90 @@ router.get('/me', wrap(async (req, res) => {
   res.json({ student, enrollments: rows });
 }));
 
+router.patch('/me', wrap(async (req, res) => {
+  const student = await sessionStudent(req);
+  if (!student) throw new HttpError(401, 'Log in to edit your profile');
+  const body = req.body ?? {};
+  const firstName = requireText(body.firstName, 'firstName', 80);
+  const lastName = requireText(body.lastName, 'lastName', 80);
+  const email = requireEmail(body.email);
+  const phone = blankToNull(body.phone);
+  if (phone && String(phone).length > 40) throw new HttpError(400, 'phone is too long');
+  const username = blankToNull(body.username);
+  if (!username || !/^[A-Za-z0-9._-]{3,40}$/.test(username)) {
+    throw new HttpError(400, 'username must be 3 to 40 letters, numbers, dots, or hyphens');
+  }
+  const learnerType = blankToNull(body.learnerType);
+  if (!learnerType || !['Student', 'Parent', 'Teacher'].includes(learnerType)) {
+    throw new HttpError(400, 'Choose a learner type');
+  }
+  const gradeLevel = String(blankToNull(body.grade) || '');
+  if (!['7', '8', '9', '10'].includes(gradeLevel)) throw new HttpError(400, 'Choose class 7, 8, 9, or 10');
+
+  const stored = await pool.query('SELECT account_id, password_hash FROM students WHERE id = $1', [student.id]);
+  if (!stored.rows[0]) throw new HttpError(401, 'Log in to edit your profile');
+  let passwordHash = stored.rows[0].password_hash;
+  const nextPassword = String(body.password || '');
+  if (nextPassword) {
+    const currentPassword = String(body.currentPassword || '');
+    if (!(await verifyPassword(currentPassword, passwordHash))) {
+      throw new HttpError(401, 'Current password is incorrect');
+    }
+    requirePassword(nextPassword);
+    if (!/[A-Za-z]/.test(nextPassword) || !/\d/.test(nextPassword)) {
+      throw new HttpError(400, 'password must include a letter and a number');
+    }
+    passwordHash = await hashPassword(nextPassword);
+  }
+  const photo = readPhoto(body);
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const params = [student.id, firstName, lastName, email, phone, username, learnerType, gradeLevel, passwordHash];
+    let photoSql = '';
+    if (photo) {
+      params.push(photo.bytes, photo.type);
+      photoSql = `, photo = $${params.length - 1}, photo_content_type = $${params.length}`;
+    } else if (body.removePhoto === true) {
+      photoSql = ', photo = NULL, photo_content_type = NULL';
+    }
+    await client.query(
+      `UPDATE students
+       SET first_name = $2, last_name = $3, email = $4, phone = $5, username = $6,
+           learner_type = $7, grade_level = $8, password_hash = $9${photoSql}
+       WHERE id = $1`,
+      params,
+    );
+    await client.query('UPDATE accounts SET name = $2 WHERE id = $1', [stored.rows[0].account_id, `${firstName} ${lastName}`]);
+    await client.query(
+      `UPDATE contacts
+       SET first_name = $2, last_name = $3, email = $4, phone = $5
+       WHERE account_id = $1 AND is_primary = true`,
+      [stored.rows[0].account_id, firstName, lastName, email, phone],
+    );
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    if (error.code === '23505' && error.constraint === 'students_portal_email_idx') {
+      throw new HttpError(409, 'An account with this email already exists');
+    }
+    if (error.code === '23505' && error.constraint === 'students_username_idx') {
+      throw new HttpError(409, 'That username is already taken');
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  const { rows } = await pool.query(
+    `SELECT s.*, a.name AS account_name FROM students s JOIN accounts a ON a.id = s.account_id WHERE s.id = $1`,
+    [student.id],
+  );
+  res.set('Cache-Control', 'no-store');
+  res.json({ student: mapStudent(rows[0]) });
+}));
+
 router.post('/register', wrap(async (req, res) => {
   limitAttempts(req);
   const body = req.body ?? {};
@@ -331,8 +462,21 @@ router.post('/register', wrap(async (req, res) => {
   const password = requirePassword(body.password);
   const phone = blankToNull(body.phone);
   if (phone && String(phone).length > 40) throw new HttpError(400, 'phone is too long');
+  const username = blankToNull(body.username);
+  if (username && !/^[A-Za-z0-9._-]{3,40}$/.test(username)) {
+    throw new HttpError(400, 'username must be 3 to 40 letters, numbers, dots, or hyphens');
+  }
+  const learnerType = blankToNull(body.learnerType);
+  if (learnerType && !['Student', 'Parent', 'Teacher'].includes(learnerType)) {
+    throw new HttpError(400, 'Choose a learner type');
+  }
+  const gradeLevel = blankToNull(body.grade);
+  if (gradeLevel && !['7', '8', '9', '10'].includes(String(gradeLevel))) {
+    throw new HttpError(400, 'Choose class 7, 8, 9, or 10');
+  }
   const courseSlug = blankToNull(body.courseSlug);
   const passwordHash = await hashPassword(password);
+  const photo = readPhoto(body);
 
   const client = await pool.connect();
   try {
@@ -368,10 +512,10 @@ router.post('/register', wrap(async (req, res) => {
       try {
         const inserted = await client.query(
           `INSERT INTO students
-            (account_id, first_name, last_name, email, phone, program_name, enrollment_status, student_number, password_hash)
-           VALUES ($1,$2,$3,$4,$5,$6,'Applicant',$7,$8)
+            (account_id, first_name, last_name, email, phone, program_name, grade_level, learner_type, username, enrollment_status, student_number, password_hash, photo, photo_content_type)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'Applicant',$10,$11,$12,$13)
            RETURNING id`,
-          [account.rows[0].id, firstName, lastName, email, phone, course?.title || null, studentNumber, passwordHash],
+          [account.rows[0].id, firstName, lastName, email, phone, course?.title || null, gradeLevel, learnerType, username, studentNumber, passwordHash, photo?.bytes || null, photo?.type || null],
         );
         studentId = inserted.rows[0].id;
         break;
@@ -379,6 +523,9 @@ router.post('/register', wrap(async (req, res) => {
         if (error.code !== '23505') throw error;
         if (error.constraint === 'students_portal_email_idx') {
           throw new HttpError(409, 'An account with this email already exists');
+        }
+        if (error.constraint === 'students_username_idx') {
+          throw new HttpError(409, 'That username is already taken');
         }
       }
     }
@@ -416,16 +563,19 @@ router.post('/register', wrap(async (req, res) => {
 
 router.post('/login', wrap(async (req, res) => {
   limitAttempts(req);
-  const email = requireEmail(req.body?.email);
+  const loginId = String(req.body?.email || req.body?.username || '').trim();
+  if (loginId.length < 3 || loginId.length > 120) throw new HttpError(400, 'Enter your email or user ID');
   const password = requirePassword(req.body?.password);
+  const byEmail = loginId.includes('@');
   const { rows } = await pool.query(
     `SELECT s.*, a.name AS account_name
      FROM students s
      JOIN accounts a ON a.id = s.account_id
-     WHERE lower(s.email) = $1 AND s.password_hash IS NOT NULL
+     WHERE ${byEmail ? 'lower(s.email)' : 'lower(s.username)'} = $1
+       AND s.password_hash IS NOT NULL
      ORDER BY s.created_at DESC
      LIMIT 1`,
-    [email],
+    [loginId.toLowerCase()],
   );
   const row = rows[0];
   const valid = await verifyPassword(password, row?.password_hash || await timingPad());
@@ -511,6 +661,155 @@ router.post('/assignments/:id/submit', wrap(async (req, res) => {
     client.release();
   }
   res.status(201).json({ submitted: true });
+}));
+
+router.get('/classes/:grade', wrap(async (req, res) => {
+  const grade = Number(req.params.grade);
+  if (![7, 8, 9, 10].includes(grade)) throw new HttpError(404, 'Class not found');
+  const student = await sessionStudent(req);
+  const assigned = student
+    ? await pool.query(
+      `SELECT b.code
+       FROM students AS s
+       JOIN boards AS b ON b.id = s.board_id
+       WHERE s.id = $1`,
+      [student.id],
+    )
+    : { rows: [] };
+  const studentBoard = assigned.rows[0]?.code || null;
+  const { rows } = await pool.query(
+    `SELECT sc.id AS class_id, sc.grade, sc.verb, sc.summary, sc.goal, sc.final_project, sc.annual_hours,
+            b.code AS board_code, b.name AS board_name,
+            s.name AS subject_name,
+            m.id AS module_id, m.sequence_no, m.title, m.topics, m.outcome, m.activity, m.track,
+            progress.status AS progress_status, progress.score,
+            teacher.first_name AS teacher_first, teacher.last_name AS teacher_last, teacher.teacher_number
+     FROM school_classes AS sc
+     JOIN boards AS b ON b.id = sc.board_id
+     JOIN class_modules AS link ON link.class_id = sc.id
+     JOIN learning_modules AS m ON m.id = link.module_id
+     JOIN subjects AS s ON s.id = m.subject_id
+     LEFT JOIN student_progress AS progress
+       ON progress.module_id = m.id AND progress.student_id = $2
+     LEFT JOIN student_teachers AS match
+       ON match.student_id = $2 AND match.class_id = sc.id AND match.subject_id = s.id
+     LEFT JOIN teachers AS teacher ON teacher.id = match.teacher_id
+     WHERE sc.grade = $1
+       AND ($3::text IS NULL OR b.code = $3)
+     ORDER BY b.code, CASE s.name WHEN 'Computer Science' THEN 0 ELSE 1 END, m.track, m.sequence_no`,
+    [grade, student?.id || null, studentBoard],
+  );
+  if (!rows.length) throw new HttpError(404, 'Class not found');
+  const boards = [];
+  for (const row of rows) {
+    let board = boards.find((item) => item.code === row.board_code);
+    if (!board) {
+      board = {
+        code: row.board_code,
+        name: row.board_name,
+        classId: row.class_id,
+        goal: row.goal,
+        finalProject: row.final_project,
+        annualHours: row.annual_hours,
+        subjects: [],
+      };
+      boards.push(board);
+    }
+    let subject = board.subjects.find((item) => item.name === row.subject_name);
+    if (!subject) {
+      subject = {
+        name: row.subject_name,
+        teacher: row.teacher_first ? {
+          name: `${row.teacher_first} ${row.teacher_last}`,
+          teacherNumber: row.teacher_number,
+        } : null,
+        modules: [],
+      };
+      board.subjects.push(subject);
+    }
+    subject.modules.push({
+      id: row.module_id,
+      sequenceNo: row.sequence_no,
+      title: row.title,
+      topics: row.topics,
+      outcome: row.outcome,
+      activity: row.activity,
+      track: row.track,
+      status: row.progress_status,
+      score: row.score,
+    });
+  }
+  const enrolled = student
+    ? await pool.query(
+      `SELECT b.code
+       FROM students AS s
+       JOIN school_classes AS sc ON sc.id = s.school_class_id
+       JOIN boards AS b ON b.id = sc.board_id
+       WHERE s.id = $1 AND sc.grade = $2`,
+      [student.id, grade],
+    )
+    : { rows: [] };
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    grade,
+    verb: rows[0].verb,
+    summary: rows[0].summary,
+    enrolledBoard: enrolled.rows[0]?.code || null,
+    studentBoard,
+    boards,
+  });
+}));
+
+router.post('/classes/:grade/enroll', wrap(async (req, res) => {
+  const student = await sessionStudent(req);
+  if (!student) throw new HttpError(401, 'Log in to enroll');
+  const grade = Number(req.params.grade);
+  const boardCode = requireText(req.body?.boardCode, 'boardCode', 8).toUpperCase();
+  if (![7, 8, 9, 10].includes(grade) || !['CBSE', 'ICSE'].includes(boardCode)) {
+    throw new HttpError(400, 'Choose Class 7, 8, 9, or 10 and a board');
+  }
+  const schoolClass = await pool.query(
+    `SELECT sc.id, b.id AS board_id
+     FROM school_classes AS sc
+     JOIN boards AS b ON b.id = sc.board_id
+     WHERE sc.grade = $1 AND b.code = $2`,
+    [grade, boardCode],
+  );
+  if (!schoolClass.rows[0]) throw new HttpError(404, 'Class not found');
+  const { id: classId, board_id: boardId } = schoolClass.rows[0];
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(
+      'UPDATE students SET board_id = $2, school_class_id = $3, program_name = $4 WHERE id = $1',
+      [student.id, boardId, classId, `${boardCode} Class ${grade}`],
+    );
+    await client.query(
+      `INSERT INTO student_progress (student_id, class_id, module_id)
+       SELECT $1, $2, link.module_id
+       FROM class_modules AS link
+       WHERE link.class_id = $2
+       ON CONFLICT (student_id, module_id) DO NOTHING`,
+      [student.id, classId],
+    );
+    await client.query(
+      `INSERT INTO student_teachers (student_id, class_id, subject_id, teacher_id)
+       SELECT $1, $2, subject.id, expert.teacher_id
+       FROM subjects AS subject
+       JOIN teacher_expertise AS expert ON expert.subject_id = subject.id
+       WHERE subject.board_id = $3
+       ON CONFLICT (student_id, class_id, subject_id) DO NOTHING`,
+      [student.id, classId, boardId],
+    );
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+  res.set('Cache-Control', 'no-store');
+  res.status(201).json({ enrolled: true, grade, boardCode });
 }));
 
 export default router;

@@ -26,7 +26,7 @@ export function Accounts({ meta }) {
           <h1>Accounts</h1>
           <p className="lede">Schools, districts, universities, companies, and families.</p>
         </div>
-        <button type="button" className="primary" onClick={() => setEditing({ ...EMPTY })}>New account</button>
+        <button type="button" className="primary" onClick={() => setEditing({ ...EMPTY })}>Add</button>
       </div>
       <input className="search" placeholder="Search name or city" value={query} onChange={(event) => {
         setQuery(event.target.value);
@@ -35,7 +35,7 @@ export function Accounts({ meta }) {
       <Banner message={error} />
       <div className="table-wrap" style={{ marginTop: 14 }}>
         <table>
-          <thead><tr><th>Name</th><th>Type</th><th>City</th><th>Enrollment</th><th>Status</th></tr></thead>
+          <thead><tr><th>Name</th><th>Type</th><th>City</th><th>Enrollment</th><th>Status</th><th>Edit</th></tr></thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.id} className="clickable" onClick={() => setEditing(row)}>
@@ -44,6 +44,7 @@ export function Accounts({ meta }) {
                 <td>{[row.billingCity, row.billingState].filter(Boolean).join(', ')}</td>
                 <td>{row.annualEnrollment ?? '—'}</td>
                 <td><span className="pill">{row.status}</span></td>
+                <td><button type="button" className="ghost" onClick={(event) => { event.stopPropagation(); setEditing(row); }}>Edit</button></td>
               </tr>
             ))}
           </tbody>

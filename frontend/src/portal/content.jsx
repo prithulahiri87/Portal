@@ -52,7 +52,18 @@ export function CourseCard({ course, onOpen }) {
   );
 }
 
-export function HomePage({ home, courses, heading, query, onQuery, onSearch, onCategory, onOpenCourse, onStart }) {
+export function ClassCard({ item, onOpen }) {
+  return (
+    <button type="button" className="class-card" onClick={() => onOpen(item.grade)}>
+      <span className="class-grade">{item.grade}</span>
+      <strong>{item.verb}</strong>
+      <span>{item.summary}</span>
+      <small>{item.annualHours} hours a year</small>
+    </button>
+  );
+}
+
+export function HomePage({ home, courses, classes = [], heading, query, onQuery, onSearch, onCategory, onOpenCourse, onOpenClass, onStart }) {
   const terms = home.search?.extra?.terms || [];
   return (
     <>
@@ -97,29 +108,43 @@ export function HomePage({ home, courses, heading, query, onQuery, onSearch, onC
             </button>
           </form>
           <div className="chip-row">
-            <strong>{home.search?.extra?.label || 'Explore:'}</strong>
-            {terms.map((term) => (
+            <strong>{classes.length ? 'Select a class:' : (home.search?.extra?.label || 'Explore:')}</strong>
+            {classes.length ? classes.map((item) => (
+              <button key={item.grade} type="button" onClick={() => onOpenClass(item.grade)}>
+                Class {item.grade}
+              </button>
+            )) : terms.map((term) => (
               <button key={term} type="button" className={query === term ? 'on' : ''} onClick={() => onQuery(term, true)}>
                 {term}
               </button>
             ))}
           </div>
-          <h2>{heading}</h2>
-          {courses.length === 0 && <p>No courses match that search yet.</p>}
-          <div className="course-grid">
-            {courses.map((course) => <CourseCard key={course.id} course={course} onOpen={onOpenCourse} />)}
-          </div>
-          <div className="category-block">
-            <h2>Course Categories</h2>
-            <div className="category-grid">
-              {(home.categories || []).map((category) => (
-                <button key={category.id} type="button" onClick={() => onCategory(category.linkSlug)}>
-                  {category.imageUrl && <img className="asset" alt="" src={category.imageUrl} width={44} height={44} />}
-                  {category.title}
-                </button>
-              ))}
+          <h2>{classes.length ? 'Class-wise learning progression' : heading}</h2>
+          {classes.length > 0 ? (
+            <div className="class-grid">
+              {classes.map((item) => <ClassCard key={item.grade} item={item} onOpen={onOpenClass} />)}
             </div>
-          </div>
+          ) : (
+            <>
+              {courses.length === 0 && <p>No courses match that search yet.</p>}
+              <div className="course-grid">
+                {courses.map((course) => <CourseCard key={course.id} course={course} onOpen={onOpenCourse} />)}
+              </div>
+            </>
+          )}
+          {classes.length === 0 && (
+            <div className="category-block">
+              <h2>Course Categories</h2>
+              <div className="category-grid">
+                {(home.categories || []).map((category) => (
+                  <button key={category.id} type="button" onClick={() => onCategory(category.linkSlug)}>
+                    {category.imageUrl && <img className="asset" alt="" src={category.imageUrl} width={44} height={44} />}
+                    {category.title}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
       <section className="band">

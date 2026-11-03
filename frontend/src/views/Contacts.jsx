@@ -27,7 +27,7 @@ export function Contacts({ meta }) {
         </div>
         <button type="button" className="primary" onClick={() => setEditing({
           accountId: accounts[0]?.id || '', firstName: '', lastName: '', email: '', phone: '', title: '', role: 'Student', isPrimary: false,
-        })}>New contact</button>
+        })}>Add</button>
       </div>
       <input className="search" placeholder="Search name, email, or account" value={query} onChange={(event) => {
         setQuery(event.target.value);
@@ -36,7 +36,7 @@ export function Contacts({ meta }) {
       <Banner message={error} />
       <div className="table-wrap" style={{ marginTop: 14 }}>
         <table>
-          <thead><tr><th>Name</th><th>Account</th><th>Role</th><th>Email</th><th>Primary</th></tr></thead>
+          <thead><tr><th>Name</th><th>Account</th><th>Role</th><th>Email</th><th>Primary</th><th>Edit</th></tr></thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.id} className="clickable" onClick={() => setEditing(row)}>
@@ -45,6 +45,7 @@ export function Contacts({ meta }) {
                 <td>{row.role}</td>
                 <td>{row.email}</td>
                 <td>{row.isPrimary ? 'Yes' : ''}</td>
+                <td><button type="button" className="ghost" onClick={(event) => { event.stopPropagation(); setEditing(row); }}>Edit</button></td>
               </tr>
             ))}
           </tbody>

@@ -1,27 +1,34 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { AuthDialog } from './AuthDialog.jsx';
-import { HomePage } from './content.jsx';
+import { ProfileDialog } from './ProfileDialog.jsx';
 import { CoursePage } from './CoursePage.jsx';
+import { ClassPage } from './ClassPage.jsx';
+import { AcademyFooter, AcademyHome, AcademyNav } from './AcademyHome.jsx';
+import { AboutPage, ContactPage, CoursesPopup, FaqPage, ResourcesPage } from './SitePages.jsx';
 import './portal.css';
+import './academy.css';
 
 export function Portal({ route }) {
   const [home, setHome] = useState(null);
   const [courses, setCourses] = useState([]);
-  const [heading, setHeading] = useState('Popular Courses');
+  const [classes, setClasses] = useState([]);
+  const [heading, setHeading] = useState('Class-wise learning progression');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [session, setSession] = useState(null);
   const [auth, setAuth] = useState(null);
+  const [profile, setProfile] = useState(false);
   const [pendingSlug, setPendingSlug] = useState('');
   const [menu, setMenu] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
-    document.title = 'Montora AI';
+    document.title = 'TechLearn Academy';
     api('/api/portal/home').then((data) => {
       setHome(data);
       setCourses(data.popularCourses || []);
+      setClasses(data.classes || []);
     }).catch((err) => setError(err.message));
     api('/api/portal/me').then((data) => setSession(data.student)).catch(() => setSession(null));
   }, []);
@@ -39,6 +46,11 @@ export function Portal({ route }) {
   function onQuery(value, searchNow = false) {
     setQuery(value);
     setCategory('');
+    if ((home?.classes || []).length) {
+      const needle = value.trim().toLowerCase();
+      setClasses((home.classes || []).filter((item) => !needle || `${item.grade} ${item.verb} ${item.summary}`.toLowerCase().includes(needle)));
+      return;
+    }
     if (searchNow) {
       loadCourses(value, '', value ? `Results for “${value}”` : 'Popular Courses').catch((err) => setError(err.message));
     }
@@ -46,6 +58,10 @@ export function Portal({ route }) {
 
   function onSearch(event) {
     event.preventDefault();
+    if ((home?.classes || []).length) {
+      onQuery(query, true);
+      return;
+    }
     if (!query.trim()) {
       setHeading('Popular Courses');
       setCourses(home?.popularCourses || []);
@@ -67,6 +83,10 @@ export function Portal({ route }) {
     window.location.hash = `course/${encodeURIComponent(slug)}`;
   }
 
+  function openClass(grade) {
+    window.location.hash = `class/${encodeURIComponent(grade)}`;
+  }
+
   async function enroll(slug) {
     await api('/api/portal/enroll', { method: 'POST', body: { courseSlug: slug } });
   }
@@ -74,34 +94,33 @@ export function Portal({ route }) {
   async function logout() {
     await api('/api/portal/logout', { method: 'POST' });
     setSession(null);
+    setProfile(false);
   }
 
-  async function onAuthSuccess(student, enrolledFromRegister) {
+  async function onAuthSuccess(student, grade) {
     setSession(student);
     setAuth(null);
-    if (pendingSlug && !enrolledFromRegister) await enroll(pendingSlug);
-    if (pendingSlug) window.location.hash = `course/${encodeURIComponent(pendingSlug)}`;
-    setPendingSlug('');
+    if (pendingSlug) {
+      await enroll(pendingSlug);
+      window.location.hash = `course/${encodeURIComponent(pendingSlug)}`;
+      setPendingSlug('');
+      return;
+    }
+    window.location.hash = grade ? `class/${encodeURIComponent(grade)}` : 'home';
   }
 
   function footerAction(title) {
-    if (title === 'About Us') {
-      window.location.hash = 'home';
-      document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
-      return;
-    }
-    if (title === 'Resources') {
-      window.location.hash = 'home';
-      document.getElementById('faq')?.scrollIntoView({ behavior: 'smooth' });
+    const pages = { 'About Us': 'about', Resources: 'resources', Contact: 'contact', Courses: 'courses' };
+    if (pages[title]) {
+      window.location.hash = pages[title];
       return;
     }
     if (title === 'Login / Sign Up') {
-      setAuth(session ? null : 'login');
+      window.location.hash = session ? 'home' : 'login';
       if (session) logout().catch((err) => setError(err.message));
       return;
     }
     window.location.hash = 'home';
-    document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth' });
   }
 
   if (error && !home) {
@@ -113,99 +132,78 @@ export function Portal({ route }) {
   }
   if (!home) return <div className="portal"><p className="portal-status">Loading the home page…</p></div>;
 
+  function go(hash) {
+    window.location.hash = hash;
+  }
+
+  const page = ['login', 'signup', 'courses'].includes(route.name) ? 'home' : route.name;
+  const popup = route.name === 'login' || route.name === 'signup' ? route.name : auth;
+
   return (
-    <div className="portal">
-      <header className="portal-nav">
-        <div className="nav-inner">
-          <button type="button" className="brand-lockup" onClick={() => { window.location.hash = 'home'; }}>
-            <img className="brand-logo" src="/portal/montora-logo.jpg" alt="Montora AI Education Institute" />
-          </button>
-          <nav className="nav-links" aria-label="Primary">
-            <span className="menu-wrap">
-              <button type="button" aria-expanded={menu === 'courses'} onClick={() => setMenu(menu === 'courses' ? '' : 'courses')}>Explore Courses⌄</button>
-              {menu === 'courses' && (
-                <span className="menu">
-                  {(home.categories || []).map((item) => (
-                    <button key={item.id} type="button" onClick={() => onCategory(item.linkSlug)}>{String(item.title).replace(/\n/g, ' ')}</button>
-                  ))}
-                </span>
-              )}
-            </span>
-            <button type="button" onClick={() => { setMenu(''); window.location.hash = 'home'; document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' }); }}>About Us</button>
-            <span className="menu-wrap">
-              <button type="button" aria-expanded={menu === 'resources'} onClick={() => setMenu(menu === 'resources' ? '' : 'resources')}>Resources⌄</button>
-              {menu === 'resources' && (
-                <span className="menu">
-                  <button type="button" onClick={() => { setMenu(''); document.getElementById('faq')?.scrollIntoView({ behavior: 'smooth' }); }}>FAQs</button>
-                  <button type="button" onClick={() => { window.location.hash = 'desk'; }}>Admissions desk</button>
-                </span>
-              )}
-            </span>
-          </nav>
-          <div className="nav-auth">
-            {session ? (
-              <span className="nav-user">
-                <span>{session.firstName}</span>
-                <button type="button" className="portal-pill" onClick={() => logout().catch((err) => setError(err.message))}>Log out</button>
-              </span>
-            ) : (
-              <button type="button" className="portal-pill" onClick={() => setAuth('login')}>Log in / Sign Up</button>
-            )}
-          </div>
-        </div>
-      </header>
-      {route.name === 'course' ? (
-        <CoursePage
-          slug={route.slug}
-          session={session}
-          onEnroll={enroll}
-          onNeedAuth={(slug) => { setPendingSlug(slug); setAuth('register'); }}
+    <div className="portal academy-scroll">
+      <div className="academy">
+        <AcademyNav
+          student={session}
+          selected={page === 'class' ? 'courses' : page}
+          onHome={() => go('home')}
+          onCourses={() => go('courses')}
+          onAbout={() => go('about')}
+          onResources={() => go('resources')}
+          onFaq={() => go('faq')}
+          onContact={() => go('contact')}
+          onLogin={() => go('login')}
+          onSignup={() => go('signup')}
+          onProfile={() => setProfile(true)}
+          onLogout={() => {
+            logout().then(() => go('home')).catch((err) => setError(err.message));
+          }}
         />
-      ) : (
-        <HomePage
-          home={home}
-          courses={courses}
-          heading={heading}
-          query={query}
-          onQuery={onQuery}
-          onSearch={onSearch}
-          onCategory={onCategory}
-          onOpenCourse={openCourse}
-          onStart={() => (session ? document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth' }) : setAuth('register'))}
+        {route.name === 'class' ? (
+          <ClassPage grade={route.grade} session={session} onNeedAuth={() => go('signup')} />
+        ) : route.name === 'course' ? (
+          <CoursePage
+            slug={route.slug}
+            session={session}
+            onEnroll={enroll}
+            onNeedAuth={(slug) => { setPendingSlug(slug); go('signup'); }}
+          />
+        ) : route.name === 'about' ? (
+          <AboutPage onCourses={() => go('courses')} />
+        ) : route.name === 'resources' ? (
+          <ResourcesPage />
+        ) : route.name === 'faq' ? (
+          <FaqPage onContact={() => go('contact')} />
+        ) : route.name === 'contact' ? (
+          <ContactPage />
+        ) : (
+          <AcademyHome onOpenClass={openClass} />
+        )}
+        <AcademyFooter
+          compact={page === 'home'}
+          onHome={() => go('home')}
+          onCourses={() => go('courses')}
+          onAbout={() => go('about')}
+          onResources={() => go('resources')}
+          onContact={() => go('contact')}
+        />
+      </div>
+      {profile && session && (
+        <ProfileDialog
+          student={session}
+          onClose={() => setProfile(false)}
+          onSaved={(student) => { setSession(student); setProfile(false); }}
         />
       )}
-      <footer className="portal-footer">
-        <div className="footer-inner">
-          <img className="footer-logo" src="/portal/montora-logo.jpg" alt="Montora AI Education Institute" />
-          <div className="footer-links">
-            {(home.footerLinks || []).map((link) => (
-              <button key={link.id} type="button" onClick={() => footerAction(link.title)}>{link.title}</button>
-            ))}
-          </div>
-          <div className="footer-social">
-            {(home.footerSocial || []).map((item) => (
-              item.extra?.href ? (
-                <a key={item.id} className="social" href={item.extra.href} target="_blank" rel="noopener noreferrer">
-                  {item.imageUrl && <img className="asset" alt="" src={item.imageUrl} width={16} height={16} />}
-                  {item.title}
-                </a>
-              ) : (
-                <span key={item.id} className="social">
-                  {item.imageUrl && <img className="asset" alt="" src={item.imageUrl} width={16} height={16} />}
-                  {item.title}
-                </span>
-              )
-            ))}
-          </div>
-        </div>
-      </footer>
-      {auth && (
+      {popup && (
         <AuthDialog
-          mode={auth}
-          courseSlug={pendingSlug}
-          onClose={() => setAuth(null)}
+          mode={popup}
+          onClose={() => { setAuth(null); if (route.name === 'login' || route.name === 'signup') go('home'); }}
+          onSwitch={(next) => go(next === 'register' ? 'signup' : 'login')}
           onSuccess={onAuthSuccess}
         />
+      )}
+      {route.name === 'courses' && (
+        <CoursesPopup onClose={() => go('home')} onOpenClass={openClass} />
       )}
     </div>
   );

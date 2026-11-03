@@ -179,10 +179,28 @@ CREATE TRIGGER students_updated_at BEFORE UPDATE ON students
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 ALTER TABLE students ADD COLUMN IF NOT EXISTS password_hash text;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS username text;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS learner_type text;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS photo bytea;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS photo_content_type text;
+
+ALTER TABLE students DROP CONSTRAINT IF EXISTS students_photo_check;
+ALTER TABLE students ADD CONSTRAINT students_photo_check CHECK (
+  (photo IS NULL AND photo_content_type IS NULL)
+  OR (
+    photo IS NOT NULL
+    AND photo_content_type IN ('image/jpeg', 'image/png', 'image/webp')
+    AND octet_length(photo) BETWEEN 1 AND 100000
+  )
+);
 
 CREATE UNIQUE INDEX IF NOT EXISTS students_portal_email_idx
   ON students (lower(email))
   WHERE password_hash IS NOT NULL AND email IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS students_username_idx
+  ON students (lower(username))
+  WHERE username IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS portal_sessions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -453,3 +471,94 @@ BEGIN
   END IF;
 END;
 $$;
+
+-- Class-wise Computer Science and Artificial Intelligence curriculum.
+-- Relationships match the board, subject, module, class, progress, and teacher model.
+-- Identifiers stay UUIDs so they can link to the existing student and teacher records.
+
+ALTER TABLE teachers ALTER COLUMN course_id DROP NOT NULL;
+ALTER TABLE teachers DROP CONSTRAINT IF EXISTS teachers_course_id_fkey;
+ALTER TABLE teachers
+  ADD CONSTRAINT teachers_course_id_fkey
+  FOREIGN KEY (course_id) REFERENCES courses (id) ON DELETE SET NULL;
+
+CREATE TABLE IF NOT EXISTS boards (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code text NOT NULL UNIQUE,
+  name text NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS subjects (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  board_id uuid NOT NULL REFERENCES boards (id) ON DELETE CASCADE,
+  name text NOT NULL CHECK (name IN ('Computer Science', 'Artificial Intelligence')),
+  UNIQUE (board_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS learning_modules (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  subject_id uuid NOT NULL REFERENCES subjects (id) ON DELETE CASCADE,
+  board_id uuid NOT NULL REFERENCES boards (id) ON DELETE CASCADE,
+  title text NOT NULL,
+  sequence_no integer NOT NULL CHECK (sequence_no > 0),
+  topics text NOT NULL DEFAULT '',
+  outcome text NOT NULL DEFAULT '',
+  activity text NOT NULL DEFAULT '',
+  track text NOT NULL DEFAULT 'official' CHECK (track IN ('official', 'enrichment'))
+);
+
+ALTER TABLE learning_modules DROP CONSTRAINT IF EXISTS learning_modules_subject_id_sequence_no_track_key;
+
+CREATE TABLE IF NOT EXISTS school_classes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  board_id uuid NOT NULL REFERENCES boards (id) ON DELETE CASCADE,
+  name text NOT NULL,
+  grade integer NOT NULL CHECK (grade BETWEEN 7 AND 10),
+  verb text NOT NULL,
+  summary text NOT NULL,
+  goal text NOT NULL DEFAULT '',
+  final_project text NOT NULL DEFAULT '',
+  annual_hours text NOT NULL DEFAULT '',
+  UNIQUE (board_id, grade)
+);
+
+CREATE TABLE IF NOT EXISTS class_modules (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  class_id uuid NOT NULL REFERENCES school_classes (id) ON DELETE CASCADE,
+  module_id uuid NOT NULL REFERENCES learning_modules (id) ON DELETE CASCADE,
+  UNIQUE (class_id, module_id)
+);
+
+ALTER TABLE students ADD COLUMN IF NOT EXISTS board_id uuid REFERENCES boards (id) ON DELETE SET NULL;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS school_class_id uuid REFERENCES school_classes (id) ON DELETE SET NULL;
+
+CREATE TABLE IF NOT EXISTS student_progress (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  student_id uuid NOT NULL REFERENCES students (id) ON DELETE CASCADE,
+  class_id uuid NOT NULL REFERENCES school_classes (id) ON DELETE CASCADE,
+  module_id uuid NOT NULL REFERENCES learning_modules (id) ON DELETE CASCADE,
+  status text NOT NULL DEFAULT 'assigned' CHECK (status IN ('assigned', 'in_progress', 'submitted', 'completed')),
+  score integer CHECK (score IS NULL OR (score >= 0 AND score <= 100)),
+  UNIQUE (student_id, module_id)
+);
+
+CREATE TABLE IF NOT EXISTS teacher_expertise (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  teacher_id uuid NOT NULL REFERENCES teachers (id) ON DELETE CASCADE,
+  subject_id uuid NOT NULL REFERENCES subjects (id) ON DELETE CASCADE,
+  UNIQUE (teacher_id, subject_id)
+);
+
+CREATE TABLE IF NOT EXISTS student_teachers (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  student_id uuid NOT NULL REFERENCES students (id) ON DELETE CASCADE,
+  class_id uuid NOT NULL REFERENCES school_classes (id) ON DELETE CASCADE,
+  subject_id uuid NOT NULL REFERENCES subjects (id) ON DELETE CASCADE,
+  teacher_id uuid NOT NULL REFERENCES teachers (id) ON DELETE CASCADE,
+  UNIQUE (student_id, class_id, subject_id)
+);
+
+CREATE INDEX IF NOT EXISTS learning_modules_subject_idx ON learning_modules (subject_id, sequence_no);
+CREATE INDEX IF NOT EXISTS class_modules_class_idx ON class_modules (class_id);
+CREATE INDEX IF NOT EXISTS student_progress_student_idx ON student_progress (student_id, class_id);
+CREATE INDEX IF NOT EXISTS student_teachers_student_idx ON student_teachers (student_id, class_id);

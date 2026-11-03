@@ -34,7 +34,7 @@ export function Teachers() {
           teacherNumber: '',
           status: 'Active',
           students: [],
-        })}>New teacher</button>
+        })}>Add</button>
       </div>
       <input className="search" placeholder="Search name, number, or course" value={query} onChange={(event) => {
         setQuery(event.target.value);
@@ -44,7 +44,7 @@ export function Teachers() {
       <div className="table-wrap" style={{ marginTop: 14 }}>
         <table>
           <thead>
-            <tr><th>Teacher</th><th>Course</th><th>Email</th><th>Status</th><th>Students</th><th>Number</th></tr>
+            <tr><th>Teacher</th><th>Course</th><th>Email</th><th>Status</th><th>Students</th><th>Number</th><th>Edit</th></tr>
           </thead>
           <tbody>
             {rows.map((row) => (
@@ -55,6 +55,7 @@ export function Teachers() {
                 <td><span className="pill">{row.status}</span></td>
                 <td>{row.studentCount}</td>
                 <td>{row.teacherNumber}</td>
+                <td><button type="button" className="ghost" onClick={(event) => { event.stopPropagation(); api(`/api/teachers/${row.id}`).then(setEditing).catch((err) => setError(err.message)); }}>Edit</button></td>
               </tr>
             ))}
           </tbody>

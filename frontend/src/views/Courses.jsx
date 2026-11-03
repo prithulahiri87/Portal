@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, uploadToLake } from '../api.js';
-import { Banner } from '../components.jsx';
+import { Banner, Field, Modal } from '../components.jsx';
 import { formatInr } from '../portal/content.jsx';
 
 export function Courses() {
@@ -8,6 +8,7 @@ export function Courses() {
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
   const [selected, setSelected] = useState(null);
+  const [editing, setEditing] = useState(null);
 
   async function load(q = query) {
     setRows(await api(`/api/catalog/course-catalog?q=${encodeURIComponent(q)}`));
@@ -24,6 +25,7 @@ export function Courses() {
           <h1>Courses</h1>
           <p className="lede">Rows from the PostgreSQL view <code>course_catalog</code>, which reads the <code>courses</code> table.</p>
         </div>
+        <button type="button" className="primary" onClick={() => setEditing({ title: '', summary: '', priceInr: 0, categorySlug: '' })}>Add</button>
       </div>
       <input className="search" placeholder="Search title, slug, or category" value={query} onChange={(event) => {
         setQuery(event.target.value);
@@ -42,6 +44,7 @@ export function Courses() {
               <th>Weeks stored</th>
               <th>Published</th>
               <th className="num">Price</th>
+              <th>Edit</th>
             </tr>
           </thead>
           <tbody>
@@ -54,6 +57,7 @@ export function Courses() {
                 <td>{row.moduleCount ?? '—'}</td>
                 <td><span className="pill">{row.published ? 'Published' : 'Draft'}</span></td>
                 <td className="num">{formatInr(row.priceInr)}</td>
+                <td><button type="button" className="ghost" onClick={(event) => { event.stopPropagation(); setEditing(row); }}>Edit</button></td>
               </tr>
             ))}
           </tbody>
@@ -84,7 +88,56 @@ export function Courses() {
           </div>
         </article>
       )}
+      {editing && (
+        <CourseForm
+          initial={editing}
+          onClose={() => setEditing(null)}
+          onSaved={async () => { setEditing(null); setSelected(null); await load(); }}
+          onError={setError}
+        />
+      )}
     </section>
+  );
+}
+
+function CourseForm({ initial, onClose, onSaved, onError }) {
+  const [form, setForm] = useState({
+    title: initial.title || '',
+    summary: initial.summary || '',
+    priceInr: initial.priceInr ?? 0,
+    categorySlug: initial.categorySlug || '',
+  });
+  const [busy, setBusy] = useState(false);
+
+  async function save(event) {
+    event.preventDefault();
+    setBusy(true);
+    onError('');
+    try {
+      await api(initial.id ? `/api/catalog/courses/${initial.id}` : '/api/catalog/courses', {
+        method: initial.id ? 'PATCH' : 'POST',
+        body: { ...form, priceInr: Number(form.priceInr) },
+      });
+      await onSaved();
+    } catch (err) {
+      onError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal title={initial.id ? 'Edit course' : 'Add course'} onClose={onClose}>
+      <form onSubmit={save}>
+        <div className="form-grid">
+          <Field label="Title"><input value={form.title} required onChange={(event) => setForm({ ...form, title: event.target.value })} /></Field>
+          <Field label="Summary"><textarea value={form.summary} required onChange={(event) => setForm({ ...form, summary: event.target.value })} /></Field>
+          <Field label="Price (INR)"><input type="number" min="0" step="0.01" value={form.priceInr} onChange={(event) => setForm({ ...form, priceInr: event.target.value })} /></Field>
+          <Field label="Category"><input value={form.categorySlug} onChange={(event) => setForm({ ...form, categorySlug: event.target.value })} /></Field>
+        </div>
+        <div className="actions"><button className="primary" type="submit" disabled={busy}>Save</button></div>
+      </form>
+    </Modal>
   );
 }
 

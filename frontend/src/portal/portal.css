@@ -267,13 +267,62 @@
 
 .catalog h2 { font-size: 20px; margin: 8px 0 18px; }
 .course-grid,
+.class-grid,
 .category-grid,
 .feature-grid,
 .story-grid {
   display: grid;
   gap: 13px;
 }
-.course-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.course-grid,
+.class-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.class-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  text-align: left;
+  background: #fff;
+  border: 1px solid #d7e7ea;
+  border-radius: 14px;
+  padding: 18px 16px 16px;
+  box-shadow: 0 3px 8px rgba(11, 54, 90, 0.09);
+  color: var(--navy);
+}
+.class-card strong { font-size: 18px; }
+.class-card span,
+.class-card small { color: var(--muted, #45545d); }
+.class-grade {
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--teal);
+}
+.class-page { padding: 28px 40px 64px; }
+.class-hero h1 { margin-bottom: 0; }
+.class-verb { font-size: 22px; font-weight: 700; color: var(--navy); margin: 4px 0; }
+.class-kicker { color: var(--teal); font-weight: 700; margin-bottom: 4px; }
+.board-block {
+  margin-top: 28px;
+  background: #fff;
+  border: 1px solid #d7e7ea;
+  border-radius: 16px;
+  padding: 20px;
+}
+.board-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.subject-block { margin-top: 22px; }
+.subject-block h3 { color: var(--deep); }
+.teacher-line { color: var(--muted, #45545d); margin-top: 0; }
+.module-list { display: grid; gap: 12px; }
+.module-card {
+  border: 1px solid #dde7eb;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.module-card h4 { margin: 0 0 6px; }
+.module-card p { margin: 0 0 6px; }
+.module-index { color: var(--teal); font-weight: 700; font-size: 12px; }
+.module-status { font-weight: 700; }
 .course-card {
   background: #fff;
   border-radius: 9px;
@@ -502,6 +551,7 @@
   .nav-inner { padding: 0 24px; }
   .band-inner { padding: 56px 32px; }
   .course-grid,
+  .class-grid,
   .story-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .category-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 18px; }
   .feature-grid { grid-template-columns: 1fr; gap: 32px; }
@@ -538,12 +588,16 @@
   .portal-hero h1,
   .portal-hero p { max-width: 100%; }
   .course-grid,
+  .class-grid,
   .story-grid,
   .category-grid { grid-template-columns: 1fr 1fr; }
+  .class-page { padding: 20px 16px 48px; }
+  .board-head { flex-direction: column; }
 }
 
 @media (max-width: 560px) {
   .course-grid,
+  .class-grid,
   .story-grid,
   .category-grid { grid-template-columns: 1fr; }
 }

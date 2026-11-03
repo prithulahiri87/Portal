@@ -130,20 +130,21 @@ export function Catalog() {
           <h1>Courses</h1>
           <p className="lede">Home page copy, course lessons, and pictures are stored in PostgreSQL and served by the API.</p>
         </div>
-        <button type="button" className="primary" onClick={() => createCourse().catch((err) => setError(err.message))}>New course</button>
+        <button type="button" className="primary" onClick={() => createCourse().catch((err) => setError(err.message))}>Add</button>
       </div>
       <Banner message={error} />
       {notice && <p className="lede">{notice}</p>}
       <div className="split">
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Course</th><th>Price</th><th>On home</th></tr></thead>
+            <thead><tr><th>Course</th><th>Price</th><th>On home</th><th>Edit</th></tr></thead>
             <tbody>
               {data.courses.map((row) => (
                 <tr key={row.id} className="clickable" onClick={() => setCourse(row)}>
                   <td>{row.title}<div className="muted">{row.slug}</div></td>
                   <td>₹ {row.priceInr}</td>
                   <td>{row.popular ? 'Popular' : 'Catalog'}</td>
+                  <td><button type="button" className="ghost" onClick={(event) => { event.stopPropagation(); setCourse(row); }}>Edit</button></td>
                 </tr>
               ))}
             </tbody>
@@ -151,12 +152,13 @@ export function Catalog() {
         </div>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Home content</th><th>Section</th></tr></thead>
+            <thead><tr><th>Home content</th><th>Section</th><th>Edit</th></tr></thead>
             <tbody>
               {data.blocks.map((row) => (
                 <tr key={row.id} className="clickable" onClick={() => setBlock(row)}>
                   <td>{row.title || row.body || 'Untitled'}</td>
                   <td>{row.section}</td>
+                  <td><button type="button" className="ghost" onClick={(event) => { event.stopPropagation(); setBlock(row); }}>Edit</button></td>
                 </tr>
               ))}
             </tbody>

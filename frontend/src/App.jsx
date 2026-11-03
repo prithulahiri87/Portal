@@ -12,20 +12,66 @@ import { Catalog } from './views/Catalog.jsx';
 import { Courses } from './views/Courses.jsx';
 import { Teachers } from './views/Teachers.jsx';
 import { Assignments } from './views/Assignments.jsx';
+import { Records } from './views/Records.jsx';
+import { Admin } from './views/Admin.jsx';
 
 const NAV = [
   ['dashboard', 'Desk'],
+  ['admin', 'Admin'],
   ['leads', 'Leads'],
   ['accounts', 'Accounts'],
   ['students', 'Students'],
+  ['enrollments', 'Enrollments'],
   ['courses', 'Courses'],
+  ['boards', 'Boards'],
+  ['subjects', 'Subjects'],
+  ['learning-modules', 'Learning modules'],
+  ['school-classes', 'School classes'],
+  ['class-modules', 'Class modules'],
+  ['progress', 'Progress'],
+  ['expertise', 'Teacher expertise'],
+  ['student-teachers', 'Student teachers'],
+  ['lessons', 'Lessons'],
+  ['modules', 'Modules'],
+  ['module-files', 'Module files'],
   ['teachers', 'Teachers'],
   ['assignments', 'Assignments'],
+  ['questions', 'Questions'],
+  ['student-work', 'Student work'],
+  ['answers', 'Answers'],
   ['catalog', 'Catalog'],
   ['contacts', 'Contacts'],
   ['opportunities', 'Opportunities'],
   ['quotes', 'Quotes'],
+  ['quote-lines', 'Quote lines'],
+  ['documents', 'Documents'],
+  ['portal-pages', 'Portal pages'],
+  ['media', 'Media'],
+  ['sessions', 'Sessions'],
 ];
+
+const RECORD_TABS = new Set([
+  'enrollments',
+  'boards',
+  'subjects',
+  'learning-modules',
+  'school-classes',
+  'class-modules',
+  'progress',
+  'expertise',
+  'student-teachers',
+  'lessons',
+  'modules',
+  'module-files',
+  'questions',
+  'student-work',
+  'answers',
+  'quote-lines',
+  'documents',
+  'portal-pages',
+  'media',
+  'sessions',
+]);
 
 const DESK_VIEWS = new Set(NAV.map(([id]) => id));
 
@@ -37,6 +83,14 @@ function readHash() {
   }
   if (hash.startsWith('course/')) {
     return { name: 'course', slug: decodeURIComponent(hash.slice('course/'.length)) };
+  }
+  if (hash.startsWith('class/')) {
+    const rest = decodeURIComponent(hash.slice('class/'.length));
+    const [grade, extra] = rest.split('/');
+    return { name: 'class', grade, boards: extra === 'boards' };
+  }
+  if (['about', 'resources', 'faq', 'contact', 'login', 'signup', 'courses'].includes(hash)) {
+    return { name: hash };
   }
   return { name: 'home' };
 }
@@ -98,6 +152,7 @@ function Desk({ view: routeView }) {
         )}
         {!error && !meta && <p className="muted">Loading the admissions desk…</p>}
         {meta && view === 'dashboard' && <Dashboard />}
+        {meta && view === 'admin' && <Admin />}
         {meta && view === 'leads' && <Leads meta={meta} />}
         {meta && view === 'accounts' && <Accounts meta={meta} />}
         {meta && view === 'students' && <Students meta={meta} />}
@@ -108,6 +163,7 @@ function Desk({ view: routeView }) {
         {meta && view === 'contacts' && <Contacts meta={meta} />}
         {meta && view === 'opportunities' && <Opportunities meta={meta} />}
         {meta && view === 'quotes' && <Quotes meta={meta} />}
+        {meta && RECORD_TABS.has(view) && <Records table={view} />}
       </main>
     </div>
   );

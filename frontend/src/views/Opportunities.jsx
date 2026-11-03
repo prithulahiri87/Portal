@@ -30,7 +30,7 @@ export function Opportunities({ meta }) {
         <button type="button" className="primary" onClick={() => setEditing({
           accountId: accounts[0]?.id || '', primaryContactId: '', name: '', stage: 'Inquiry',
           programName: '', amount: 0, closeDate: '', leadSource: 'Web', description: '',
-        })}>New opportunity</button>
+        })}>Add</button>
       </div>
       <input className="search" placeholder="Search program or account" value={query} onChange={(event) => {
         setQuery(event.target.value);
@@ -39,7 +39,7 @@ export function Opportunities({ meta }) {
       <Banner message={error} />
       <div className="table-wrap" style={{ marginTop: 14 }}>
         <table>
-          <thead><tr><th>Name</th><th>Account</th><th>Stage</th><th>Close</th><th className="num">Amount</th></tr></thead>
+          <thead><tr><th>Name</th><th>Account</th><th>Stage</th><th>Close</th><th className="num">Amount</th><th>Edit</th></tr></thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.id} className="clickable" onClick={() => setEditing(row)}>
@@ -48,6 +48,7 @@ export function Opportunities({ meta }) {
                 <td><span className="pill">{row.stage}</span></td>
                 <td>{row.closeDate || '—'}</td>
                 <td className="num">{formatMoney(row.amount)}</td>
+                <td><button type="button" className="ghost" onClick={(event) => { event.stopPropagation(); setEditing(row); }}>Edit</button></td>
               </tr>
             ))}
           </tbody>
