@@ -99,14 +99,31 @@ async function sessionStudent(req) {
   const token = readCookie(req, COOKIE);
   if (!token || token.length < 32) return null;
   const { rows } = await pool.query(
-    `SELECT s.*, a.name AS account_name
+    `SELECT s.*, a.name AS account_name, b.code AS board_code
      FROM portal_sessions ps
      JOIN students s ON s.id = ps.student_id
      JOIN accounts a ON a.id = s.account_id
+     LEFT JOIN boards b ON b.id = s.board_id
      WHERE ps.token_hash = $1 AND ps.expires_at > now()`,
     [tokenHash(token)],
   );
   return rows[0] ? mapStudent(rows[0]) : null;
+}
+
+async function classBoard(db, gradeLevel, boardCode) {
+  const code = String(boardCode || '').trim().toUpperCase();
+  if (!['CBSE', 'ICSE'].includes(code)) throw new HttpError(400, 'Choose CBSE or ICSE');
+  const grade = String(gradeLevel || '');
+  if (!['7', '8', '9', '10'].includes(grade)) throw new HttpError(400, 'Choose class 7, 8, 9, or 10');
+  const found = await db.query(
+    `SELECT sc.id AS school_class_id, b.id AS board_id
+     FROM school_classes AS sc
+     JOIN boards AS b ON b.id = sc.board_id
+     WHERE sc.grade = $1 AND b.code = $2`,
+    [Number(grade), code],
+  );
+  if (!found.rows[0]) throw new HttpError(400, 'Choose CBSE or ICSE');
+  return { ...found.rows[0], code };
 }
 
 async function createSession(studentId) {
@@ -409,7 +426,8 @@ router.patch('/me', wrap(async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const params = [student.id, firstName, lastName, email, phone, username, learnerType, gradeLevel, passwordHash];
+    const placement = await classBoard(client, gradeLevel, body.board);
+    const params = [student.id, firstName, lastName, email, phone, username, learnerType, gradeLevel, passwordHash, placement.board_id, placement.school_class_id];
     let photoSql = '';
     if (photo) {
       params.push(photo.bytes, photo.type);
@@ -420,7 +438,8 @@ router.patch('/me', wrap(async (req, res) => {
     await client.query(
       `UPDATE students
        SET first_name = $2, last_name = $3, email = $4, phone = $5, username = $6,
-           learner_type = $7, grade_level = $8, password_hash = $9${photoSql}
+           learner_type = $7, grade_level = $8, password_hash = $9,
+           board_id = $10, school_class_id = $11${photoSql}
        WHERE id = $1`,
       params,
     );
@@ -446,7 +465,11 @@ router.patch('/me', wrap(async (req, res) => {
   }
 
   const { rows } = await pool.query(
-    `SELECT s.*, a.name AS account_name FROM students s JOIN accounts a ON a.id = s.account_id WHERE s.id = $1`,
+    `SELECT s.*, a.name AS account_name, b.code AS board_code
+     FROM students s
+     JOIN accounts a ON a.id = s.account_id
+     LEFT JOIN boards b ON b.id = s.board_id
+     WHERE s.id = $1`,
     [student.id],
   );
   res.set('Cache-Control', 'no-store');
@@ -470,8 +493,8 @@ router.post('/register', wrap(async (req, res) => {
   if (learnerType && !['Student', 'Parent', 'Teacher'].includes(learnerType)) {
     throw new HttpError(400, 'Choose a learner type');
   }
-  const gradeLevel = blankToNull(body.grade);
-  if (gradeLevel && !['7', '8', '9', '10'].includes(String(gradeLevel))) {
+  const gradeLevel = String(blankToNull(body.grade) || '');
+  if (!['7', '8', '9', '10'].includes(gradeLevel)) {
     throw new HttpError(400, 'Choose class 7, 8, 9, or 10');
   }
   const courseSlug = blankToNull(body.courseSlug);
@@ -481,6 +504,7 @@ router.post('/register', wrap(async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    const placement = await classBoard(client, gradeLevel, body.board);
     const taken = await client.query(
       `SELECT id FROM students WHERE lower(email) = $1 AND password_hash IS NOT NULL`,
       [email],
@@ -512,10 +536,10 @@ router.post('/register', wrap(async (req, res) => {
       try {
         const inserted = await client.query(
           `INSERT INTO students
-            (account_id, first_name, last_name, email, phone, program_name, grade_level, learner_type, username, enrollment_status, student_number, password_hash, photo, photo_content_type)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'Applicant',$10,$11,$12,$13)
+            (account_id, first_name, last_name, email, phone, program_name, grade_level, learner_type, username, enrollment_status, student_number, password_hash, photo, photo_content_type, board_id, school_class_id)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'Applicant',$10,$11,$12,$13,$14,$15)
            RETURNING id`,
-          [account.rows[0].id, firstName, lastName, email, phone, course?.title || null, gradeLevel, learnerType, username, studentNumber, passwordHash, photo?.bytes || null, photo?.type || null],
+          [account.rows[0].id, firstName, lastName, email, phone, course?.title || `${placement.code} Class ${gradeLevel}`, gradeLevel, learnerType, username, studentNumber, passwordHash, photo?.bytes || null, photo?.type || null, placement.board_id, placement.school_class_id],
         );
         studentId = inserted.rows[0].id;
         break;
@@ -548,7 +572,11 @@ router.post('/register', wrap(async (req, res) => {
     await client.query('COMMIT');
     setSessionCookie(res, token);
     const { rows } = await pool.query(
-      `SELECT s.*, a.name AS account_name FROM students s JOIN accounts a ON a.id = s.account_id WHERE s.id = $1`,
+      `SELECT s.*, a.name AS account_name, b.code AS board_code
+       FROM students s
+       JOIN accounts a ON a.id = s.account_id
+       LEFT JOIN boards b ON b.id = s.board_id
+       WHERE s.id = $1`,
       [studentId],
     );
     res.set('Cache-Control', 'no-store');
@@ -568,9 +596,10 @@ router.post('/login', wrap(async (req, res) => {
   const password = requirePassword(req.body?.password);
   const byEmail = loginId.includes('@');
   const { rows } = await pool.query(
-    `SELECT s.*, a.name AS account_name
+    `SELECT s.*, a.name AS account_name, b.code AS board_code
      FROM students s
      JOIN accounts a ON a.id = s.account_id
+     LEFT JOIN boards b ON b.id = s.board_id
      WHERE ${byEmail ? 'lower(s.email)' : 'lower(s.username)'} = $1
        AND s.password_hash IS NOT NULL
      ORDER BY s.created_at DESC

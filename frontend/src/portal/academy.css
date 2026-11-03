@@ -505,9 +505,20 @@
   text-align: left;
 }
 .path-page { padding: 28px 36px 48px; background: #fff; }
-.path-hero { position: relative; min-height: 96px; text-align: center; padding: 8px 120px 18px; }
-.path-hero h1 { margin: 0; color: #17315c; font-size: 28px; font-weight: 700; }
+.path-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  text-align: center;
+  padding: 4px 0 8px;
+}
+.path-hero > div { flex: 1; min-width: 0; max-width: 640px; }
+.path-hero h1 { margin: 0; color: #17315c; font-size: 28px; line-height: 1.25; font-weight: 700; }
 .path-hero p { margin: 8px 0 0; color: #5c6b86; font-size: 16px; }
+.path-mascot { width: 112px; height: 112px; object-fit: contain; flex: none; }
+.path-launch { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 8px 0 22px; }
+.path-chat { width: 72px; height: 76px; object-fit: contain; flex: none; }
 .path-boards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
 .path-boards.single { grid-template-columns: minmax(0, 760px); justify-content: center; }
 .path-board { border-radius: 18px; padding: 14px; }
@@ -518,27 +529,26 @@
   border-radius: 14px;
   padding: 14px;
 }
-.path-board-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+.path-board-head { margin-bottom: 12px; }
 .path-board-head h2 { margin: 0 0 6px; font-size: 18px; color: #17315c; }
 .path-board.icse .path-board-head h2 { color: #1d6b32; }
-.path-board-head p { margin: 0 0 6px; color: #3d4d66; font-size: 13px; }
+.path-board-head p { margin: 0 0 6px; color: #3d4d66; font-size: 13px; line-height: 1.4; }
 .academy .path-go {
   border: 0;
   border-radius: 18px;
-  min-height: 36px;
-  padding: 0 14px;
+  min-height: 42px;
+  padding: 0 22px;
+  background: #4b63bf;
   color: #fff;
   font-weight: 700;
-  font-size: 13px;
-  flex: none;
+  font-size: 16px;
+  cursor: pointer;
 }
-.academy .path-board.cbse .path-go { background: #3c8fd4; }
-.academy .path-board.icse .path-go { background: #3c9a56; }
-.academy .path-go:disabled { opacity: 0.75; }
 .path-subject { margin-top: 8px; }
 .path-subject h3 { margin: 10px 4px 8px; font-size: 15px; color: #17315c; }
 .path-teacher { margin: -4px 4px 8px; color: #5c6b86; font-size: 12px; }
-.path-card { display: flex; gap: 12px; margin-bottom: 10px; }
+.path-card { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
+.path-card > div { min-width: 0; flex: 1; }
 .path-icon { width: 48px; height: 48px; flex: none; }
 .path-card h4 { margin: 0 0 4px; font-size: 15px; color: #17315c; }
 .path-card p { margin: 0 0 8px; color: #3d4d66; font-size: 13px; }

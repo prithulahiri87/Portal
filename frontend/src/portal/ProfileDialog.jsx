@@ -15,6 +15,7 @@ export function ProfileDialog({ student, onClose, onSaved }) {
     phone: student.phone || '',
     learnerType: student.learnerType || 'Student',
     grade: student.gradeLevel || '',
+    board: student.board || '',
     currentPassword: '',
     password: '',
     confirm: '',
@@ -71,6 +72,7 @@ export function ProfileDialog({ student, onClose, onSaved }) {
           phone: form.phone,
           learnerType: form.learnerType,
           grade: form.grade,
+          board: form.board,
           currentPassword: form.currentPassword,
           password: form.password,
           photoBase64: form.photoBase64,
@@ -137,6 +139,13 @@ export function ProfileDialog({ student, onClose, onSaved }) {
             <option value="8">Class 8</option>
             <option value="9">Class 9</option>
             <option value="10">Class 10</option>
+          </select>
+        </label>
+        <label>Board
+          <select value={form.board} onChange={(event) => set('board', event.target.value)} required>
+            <option value="">Select board</option>
+            <option value="CBSE">CBSE</option>
+            <option value="ICSE">ICSE</option>
           </select>
         </label>
         <label>Current password

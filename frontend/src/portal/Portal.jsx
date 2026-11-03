@@ -33,6 +33,13 @@ export function Portal({ route }) {
     api('/api/portal/me').then((data) => setSession(data.student)).catch(() => setSession(null));
   }, []);
 
+  useEffect(() => {
+    const grade = String(session?.gradeLevel || '');
+    if (route.name === 'courses' && session && ['7', '8', '9', '10'].includes(grade)) {
+      window.location.hash = `class/${grade}`;
+    }
+  }, [route.name, session]);
+
   async function loadCourses(nextQuery, nextCategory, nextHeading) {
     const params = new URLSearchParams();
     if (nextQuery) params.set('q', nextQuery);
@@ -136,6 +143,15 @@ export function Portal({ route }) {
     window.location.hash = hash;
   }
 
+  function openCourses() {
+    const grade = String(session?.gradeLevel || '');
+    if (session && ['7', '8', '9', '10'].includes(grade)) {
+      go(`class/${grade}`);
+      return;
+    }
+    go('courses');
+  }
+
   const page = ['login', 'signup', 'courses'].includes(route.name) ? 'home' : route.name;
   const popup = route.name === 'login' || route.name === 'signup' ? route.name : auth;
 
@@ -146,7 +162,7 @@ export function Portal({ route }) {
           student={session}
           selected={page === 'class' ? 'courses' : page}
           onHome={() => go('home')}
-          onCourses={() => go('courses')}
+          onCourses={openCourses}
           onAbout={() => go('about')}
           onResources={() => go('resources')}
           onFaq={() => go('faq')}
@@ -168,7 +184,7 @@ export function Portal({ route }) {
             onNeedAuth={(slug) => { setPendingSlug(slug); go('signup'); }}
           />
         ) : route.name === 'about' ? (
-          <AboutPage onCourses={() => go('courses')} />
+          <AboutPage onCourses={openCourses} />
         ) : route.name === 'resources' ? (
           <ResourcesPage />
         ) : route.name === 'faq' ? (
@@ -181,7 +197,7 @@ export function Portal({ route }) {
         <AcademyFooter
           compact={page === 'home'}
           onHome={() => go('home')}
-          onCourses={() => go('courses')}
+          onCourses={openCourses}
           onAbout={() => go('about')}
           onResources={() => go('resources')}
           onContact={() => go('contact')}

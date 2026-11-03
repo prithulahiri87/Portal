@@ -135,6 +135,7 @@ export function mapStudent(row) {
     phone: row.phone,
     programName: row.program_name,
     gradeLevel: row.grade_level,
+    board: row.board_code ?? null,
     username: row.username ?? null,
     learnerType: row.learner_type ?? null,
     enrollmentStatus: row.enrollment_status,

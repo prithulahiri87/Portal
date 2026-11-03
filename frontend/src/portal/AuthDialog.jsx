@@ -9,6 +9,7 @@ const EMPTY = {
   phone: '',
   learner: '',
   grade: '',
+  board: '',
   password: '',
   confirm: '',
   terms: false,
@@ -55,8 +56,8 @@ export function AuthDialog({ mode, onClose, onSuccess, onSwitch }) {
     setError('');
     setNotice('');
     if (registering) {
-      if (!form.learner || !form.grade) {
-        setError('Choose a learner type and a class.');
+      if (!form.learner || !form.grade || !form.board) {
+        setError('Choose a learner type, a class, and a board.');
         return;
       }
       if (!passwordOk(form.password)) {
@@ -86,6 +87,7 @@ export function AuthDialog({ mode, onClose, onSuccess, onSwitch }) {
             username: form.username,
             learnerType: form.learner,
             grade: form.grade,
+            board: form.board,
             password: form.password,
             photoBase64: form.photoBase64,
             photoContentType: form.photoContentType,
@@ -164,6 +166,13 @@ export function AuthDialog({ mode, onClose, onSuccess, onSwitch }) {
                 <option value="8">Class 8</option>
                 <option value="9">Class 9</option>
                 <option value="10">Class 10</option>
+              </select>
+            </label>
+            <label>Board
+              <select value={form.board} onChange={(event) => set('board', event.target.value)} required>
+                <option value="">Select board</option>
+                <option value="CBSE">CBSE</option>
+                <option value="ICSE">ICSE</option>
               </select>
             </label>
             <label>Picture

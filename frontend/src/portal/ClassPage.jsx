@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { Crop } from './AcademyHome.jsx';
 
 function highlights(topics) {
   return String(topics || '')
@@ -46,36 +45,26 @@ function ModuleIcon({ title, tone }) {
 export function ClassPage({ grade, session, onNeedAuth }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState('');
-
-  function load() {
-    return api(`/api/portal/classes/${encodeURIComponent(grade)}`).then(setData);
-  }
 
   useEffect(() => {
     setData(null);
     setError('');
-    load().catch((err) => setError(err.message));
-  }, [grade, session?.id]);
+    api(`/api/portal/classes/${encodeURIComponent(grade)}`)
+      .then(setData)
+      .catch((err) => setError(err.message));
+  }, [grade, session?.id, session?.board]);
 
-  async function enroll(boardCode) {
-    if (!session) {
+  function openChatbot() {
+    if (!session?.id) {
       onNeedAuth();
       return;
     }
-    setBusy(boardCode);
-    setError('');
-    try {
-      await api(`/api/portal/classes/${encodeURIComponent(grade)}/enroll`, {
-        method: 'POST',
-        body: { boardCode },
-      });
-      await load();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy('');
-    }
+    const url = new URL('http://127.0.0.1:8000/');
+    url.searchParams.set('student_id', session.id);
+    url.searchParams.set('class', String(session.gradeLevel || data.grade || ''));
+    if (session.accountId) url.searchParams.set('account_id', session.accountId);
+    if (session.accountName) url.searchParams.set('account_name', session.accountName);
+    window.location.assign(url.toString());
   }
 
   if (!data && !error) return <p className="portal-status">Loading class…</p>;
@@ -84,29 +73,27 @@ export function ClassPage({ grade, session, onNeedAuth }) {
   return (
     <article className="path-page">
       <header className="path-hero">
-        <Crop className="path-art" style={{ left: 8, top: 8, width: 92, height: 78 }} img={{ w: '1785.71%', h: '355.41%', l: '-67.86%', t: '-141.72%' }} />
+        <img className="path-mascot" alt="" src="/portal/academy/faq-robot.png" />
         <div>
           <h1>Explore &amp; Choose Your Learning Path, Class {data.grade}!</h1>
           <p>{data.verb}. {data.summary}</p>
         </div>
-        <Crop className="path-art" style={{ right: 8, top: 8, width: 92, height: 78 }} img={{ w: '2777.78%', h: '345.51%', l: '-1384.72%', t: '-132.2%' }} />
+        <img className="path-mascot" alt="" src="/portal/academy/robot-books.png" />
       </header>
+      <div className="path-launch">
+        <img className="path-chat" alt="" src="/portal/academy/assistant.svg" />
+        <button type="button" className="path-go" onClick={openChatbot}>Go to Home</button>
+      </div>
       {error && <p className="form-error">{error}</p>}
       <div className={data.boards.length === 1 ? 'path-boards single' : 'path-boards'}>
         {data.boards.map((board) => {
           const tone = board.code === 'ICSE' ? 'icse' : 'cbse';
-          const enrolled = data.enrolledBoard === board.code;
           return (
             <section key={board.code} className={`path-board ${tone}`}>
               <div className="path-board-head">
-                <div>
-                  <h2>{board.code} Curriculum (Class {data.grade})</h2>
-                  <p>{board.goal}</p>
-                  <p>{board.annualHours} hours a year. Final project: {board.finalProject}</p>
-                </div>
-                <button type="button" className="path-go" disabled={busy === board.code || enrolled} onClick={() => enroll(board.code)}>
-                  {enrolled ? `Enrolled in ${board.code}` : board.code === 'ICSE' ? 'Start learning' : 'Explore full syllabus'}
-                </button>
+                <h2>{board.code} Curriculum (Class {data.grade})</h2>
+                <p>{board.goal}</p>
+                <p>{board.annualHours} hours a year. Final project: {board.finalProject}</p>
               </div>
               {board.subjects.map((subject) => (
                 <div key={subject.name} className="path-subject">
