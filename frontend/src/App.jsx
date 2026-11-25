@@ -89,7 +89,7 @@ function readHash() {
     const [grade, extra] = rest.split('/');
     return { name: 'class', grade, boards: extra === 'boards' };
   }
-  if (['about', 'resources', 'faq', 'contact', 'login', 'signup', 'courses'].includes(hash)) {
+  if (['about', 'resources', 'faq', 'contact', 'crm', 'login', 'signup', 'courses'].includes(hash)) {
     return { name: hash };
   }
   return { name: 'home' };

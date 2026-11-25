@@ -24,8 +24,8 @@ function iconKind(title) {
 
 function ModuleIcon({ title, tone }) {
   const kind = iconKind(title);
-  const ink = tone === 'icse' ? '#2f7a45' : '#2d6cb5';
-  const wash = tone === 'icse' ? '#e5f6ea' : '#e3f2ff';
+  const ink = tone === 'icse' ? '#2f7a45' : tone === 'wbbse' ? '#9a5b12' : '#2d6cb5';
+  const wash = tone === 'icse' ? '#e5f6ea' : tone === 'wbbse' ? '#fff1dc' : '#e3f2ff';
   return (
     <svg className="path-icon" viewBox="0 0 48 48" aria-hidden="true">
       <rect width="48" height="48" rx="12" fill={wash} />
@@ -87,11 +87,11 @@ export function ClassPage({ grade, session, onNeedAuth }) {
       {error && <p className="form-error">{error}</p>}
       <div className={data.boards.length === 1 ? 'path-boards single' : 'path-boards'}>
         {data.boards.map((board) => {
-          const tone = board.code === 'ICSE' ? 'icse' : 'cbse';
+          const tone = String(board.code || '').toLowerCase();
           return (
             <section key={board.code} className={`path-board ${tone}`}>
               <div className="path-board-head">
-                <h2>{board.code} Curriculum (Class {data.grade})</h2>
+                <h2>{board.label} Curriculum (Class {data.grade})</h2>
                 <p>{board.goal}</p>
                 <p>{board.annualHours} hours a year. Final project: {board.finalProject}</p>
               </div>
@@ -111,6 +111,17 @@ export function ClassPage({ grade, session, onNeedAuth }) {
                             {highlights(module.topics).map((item) => <li key={item}>{item}</li>)}
                           </ul>
                         </div>
+                        {module.hours && <p className="path-extra"><strong>Time:</strong> {module.hours}</p>}
+                        {module.lessons?.length > 0 && (
+                          <div className="path-highlights">
+                            <strong>Lessons:</strong>
+                            <ul>
+                              {module.lessons.map((lesson) => <li key={lesson.id}><strong>{lesson.title}.</strong> {lesson.details}</li>)}
+                            </ul>
+                          </div>
+                        )}
+                        {module.lab && <p className="path-extra"><strong>Lab:</strong> {module.lab.title}. {module.lab.details}</p>}
+                        {module.assessment && <p className="path-extra"><strong>Assessment:</strong> {module.assessment}</p>}
                         {module.status && <p className="path-status">{module.status}{module.score === null || module.score === undefined ? '' : ` · ${module.score}/100`}</p>}
                       </div>
                     </article>

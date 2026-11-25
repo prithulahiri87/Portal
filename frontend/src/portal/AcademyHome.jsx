@@ -61,7 +61,7 @@ function studentInitials(student) {
   return (firstLetter + lastLetter).toUpperCase() || 'S';
 }
 
-export function AcademyNav({ student, selected = 'home', onHome, onCourses, onAbout, onResources, onFaq, onContact, onLogin, onSignup, onLogout, onProfile }) {
+export function AcademyNav({ student, selected = 'home', onHome, onCourses, onAbout, onResources, onFaq, onContact, onCrm, onLogin, onSignup, onLogout, onProfile }) {
   const [searching, setSearching] = useState(false);
   const [accountMenu, setAccountMenu] = useState(false);
 
@@ -84,6 +84,7 @@ export function AcademyNav({ student, selected = 'home', onHome, onCourses, onAb
       <button type="button" className={selected === 'resources' ? 'academy-home-pill nav-resources-on' : 'academy-hit nav-resources'} onClick={onResources}>Resources</button>
       <button type="button" className={selected === 'faq' ? 'academy-home-pill nav-faq-on' : 'academy-hit nav-faq'} onClick={onFaq}>FAQ</button>
       <button type="button" className={selected === 'contact' ? 'academy-home-pill nav-contact-on' : 'academy-hit nav-contact'} onClick={onContact}>Contact</button>
+      <button type="button" className={selected === 'crm' ? 'academy-home-pill nav-crm-on' : 'academy-hit nav-crm'} onClick={onCrm}>CRM</button>
       <button type="button" className="nav-search" aria-label="Search" onClick={() => setSearching((open) => !open)}>
         <Crop style={{ inset: 0 }} img={{ w: '10000%', h: '5072.73%', l: '-5215%', t: '-486.36%' }} />
       </button>

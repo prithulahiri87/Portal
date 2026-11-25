@@ -112,18 +112,19 @@ async function sessionStudent(req) {
 
 async function classBoard(db, gradeLevel, boardCode) {
   const code = String(boardCode || '').trim().toUpperCase();
-  if (!['CBSE', 'ICSE'].includes(code)) throw new HttpError(400, 'Choose CBSE or ICSE');
+  if (!/^[A-Z0-9]{2,16}$/.test(code)) throw new HttpError(400, 'Choose a board');
   const grade = String(gradeLevel || '');
   if (!['7', '8', '9', '10'].includes(grade)) throw new HttpError(400, 'Choose class 7, 8, 9, or 10');
   const found = await db.query(
-    `SELECT sc.id AS school_class_id, b.id AS board_id
+    `SELECT sc.id AS school_class_id, b.id AS board_id, b.code,
+            COALESCE(NULLIF(b.short_name, ''), b.code) AS label
      FROM school_classes AS sc
      JOIN boards AS b ON b.id = sc.board_id
      WHERE sc.grade = $1 AND b.code = $2`,
     [Number(grade), code],
   );
-  if (!found.rows[0]) throw new HttpError(400, 'Choose CBSE or ICSE');
-  return { ...found.rows[0], code };
+  if (!found.rows[0]) throw new HttpError(400, 'Choose a board');
+  return found.rows[0];
 }
 
 async function createSession(studentId) {
@@ -539,7 +540,7 @@ router.post('/register', wrap(async (req, res) => {
             (account_id, first_name, last_name, email, phone, program_name, grade_level, learner_type, username, enrollment_status, student_number, password_hash, photo, photo_content_type, board_id, school_class_id)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'Applicant',$10,$11,$12,$13,$14,$15)
            RETURNING id`,
-          [account.rows[0].id, firstName, lastName, email, phone, course?.title || `${placement.code} Class ${gradeLevel}`, gradeLevel, learnerType, username, studentNumber, passwordHash, photo?.bytes || null, photo?.type || null, placement.board_id, placement.school_class_id],
+          [account.rows[0].id, firstName, lastName, email, phone, course?.title || `${placement.label} Class ${gradeLevel}`, gradeLevel, learnerType, username, studentNumber, passwordHash, photo?.bytes || null, photo?.type || null, placement.board_id, placement.school_class_id],
         );
         studentId = inserted.rows[0].id;
         break;
@@ -692,6 +693,16 @@ router.post('/assignments/:id/submit', wrap(async (req, res) => {
   res.status(201).json({ submitted: true });
 }));
 
+router.get('/boards', wrap(async (_req, res) => {
+  const { rows } = await pool.query(
+    `SELECT code, name, COALESCE(NULLIF(short_name, ''), code) AS label
+     FROM boards
+     ORDER BY code`,
+  );
+  res.set('Cache-Control', 'no-store');
+  res.json({ boards: rows });
+}));
+
 router.get('/classes/:grade', wrap(async (req, res) => {
   const grade = Number(req.params.grade);
   if (![7, 8, 9, 10].includes(grade)) throw new HttpError(404, 'Class not found');
@@ -709,8 +720,9 @@ router.get('/classes/:grade', wrap(async (req, res) => {
   const { rows } = await pool.query(
     `SELECT sc.id AS class_id, sc.grade, sc.verb, sc.summary, sc.goal, sc.final_project, sc.annual_hours,
             b.code AS board_code, b.name AS board_name,
+            COALESCE(NULLIF(b.short_name, ''), b.code) AS board_label,
             s.name AS subject_name,
-            m.id AS module_id, m.sequence_no, m.title, m.topics, m.outcome, m.activity, m.track,
+            m.id AS module_id, m.sequence_no, m.title, m.topics, m.outcome, m.activity, m.hours_label, m.assessment, m.track,
             progress.status AS progress_status, progress.score,
             teacher.first_name AS teacher_first, teacher.last_name AS teacher_last, teacher.teacher_number
      FROM school_classes AS sc
@@ -729,6 +741,20 @@ router.get('/classes/:grade', wrap(async (req, res) => {
     [grade, student?.id || null, studentBoard],
   );
   if (!rows.length) throw new HttpError(404, 'Class not found');
+  const moduleIds = [...new Set(rows.map((row) => row.module_id))];
+  const lessonRows = await pool.query(
+    `SELECT id, module_id, kind, sequence_no, title, details
+     FROM module_lessons
+     WHERE module_id = ANY($1::uuid[])
+     ORDER BY sequence_no`,
+    [moduleIds],
+  );
+  const lessonsByModule = new Map();
+  for (const lesson of lessonRows.rows) {
+    const list = lessonsByModule.get(lesson.module_id) || [];
+    list.push(lesson);
+    lessonsByModule.set(lesson.module_id, list);
+  }
   const boards = [];
   for (const row of rows) {
     let board = boards.find((item) => item.code === row.board_code);
@@ -736,6 +762,7 @@ router.get('/classes/:grade', wrap(async (req, res) => {
       board = {
         code: row.board_code,
         name: row.board_name,
+        label: row.board_label,
         classId: row.class_id,
         goal: row.goal,
         finalProject: row.final_project,
@@ -756,6 +783,8 @@ router.get('/classes/:grade', wrap(async (req, res) => {
       };
       board.subjects.push(subject);
     }
+    const parts = lessonsByModule.get(row.module_id) || [];
+    const lab = parts.find((item) => item.kind === 'lab');
     subject.modules.push({
       id: row.module_id,
       sequenceNo: row.sequence_no,
@@ -763,6 +792,14 @@ router.get('/classes/:grade', wrap(async (req, res) => {
       topics: row.topics,
       outcome: row.outcome,
       activity: row.activity,
+      hours: row.hours_label,
+      assessment: row.assessment,
+      lessons: parts.filter((item) => item.kind === 'lesson').map((item) => ({
+        id: item.id,
+        title: item.title,
+        details: item.details,
+      })),
+      lab: lab ? { title: lab.title, details: lab.details } : null,
       track: row.track,
       status: row.progress_status,
       score: row.score,
@@ -793,12 +830,12 @@ router.post('/classes/:grade/enroll', wrap(async (req, res) => {
   const student = await sessionStudent(req);
   if (!student) throw new HttpError(401, 'Log in to enroll');
   const grade = Number(req.params.grade);
-  const boardCode = requireText(req.body?.boardCode, 'boardCode', 8).toUpperCase();
-  if (![7, 8, 9, 10].includes(grade) || !['CBSE', 'ICSE'].includes(boardCode)) {
+  const boardCode = requireText(req.body?.boardCode, 'boardCode', 16).toUpperCase();
+  if (![7, 8, 9, 10].includes(grade) || !/^[A-Z0-9]{2,16}$/.test(boardCode)) {
     throw new HttpError(400, 'Choose Class 7, 8, 9, or 10 and a board');
   }
   const schoolClass = await pool.query(
-    `SELECT sc.id, b.id AS board_id
+    `SELECT sc.id, b.id AS board_id, COALESCE(NULLIF(b.short_name, ''), b.code) AS label
      FROM school_classes AS sc
      JOIN boards AS b ON b.id = sc.board_id
      WHERE sc.grade = $1 AND b.code = $2`,
@@ -811,7 +848,7 @@ router.post('/classes/:grade/enroll', wrap(async (req, res) => {
     await client.query('BEGIN');
     await client.query(
       'UPDATE students SET board_id = $2, school_class_id = $3, program_name = $4 WHERE id = $1',
-      [student.id, boardId, classId, `${boardCode} Class ${grade}`],
+      [student.id, boardId, classId, `${schoolClass.rows[0].label} Class ${grade}`],
     );
     await client.query(
       `INSERT INTO student_progress (student_id, class_id, module_id)

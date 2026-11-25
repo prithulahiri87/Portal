@@ -37,8 +37,12 @@ export function AuthDialog({ mode, onClose, onSuccess, onSwitch }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [boards, setBoards] = useState([]);
 
   useEffect(() => setTab(mode), [mode]);
+  useEffect(() => {
+    api('/api/portal/boards').then((data) => setBoards(data.boards || [])).catch(() => setBoards([]));
+  }, []);
   useEffect(() => {
     function onKey(event) {
       if (event.key === 'Escape') onClose();
@@ -171,8 +175,7 @@ export function AuthDialog({ mode, onClose, onSuccess, onSwitch }) {
             <label>Board
               <select value={form.board} onChange={(event) => set('board', event.target.value)} required>
                 <option value="">Select board</option>
-                <option value="CBSE">CBSE</option>
-                <option value="ICSE">ICSE</option>
+                {boards.map((board) => <option key={board.code} value={board.code}>{board.label}</option>)}
               </select>
             </label>
             <label>Picture

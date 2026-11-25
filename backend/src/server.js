@@ -23,6 +23,9 @@ const app = express();
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: '4mb' }));
 
+app.get('/', (_req, res) => {
+  res.redirect(302, 'http://localhost:5173/');
+});
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'atrium-crm' });
 });

@@ -26,6 +26,11 @@ export function ProfileDialog({ student, onClose, onSaved }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [boards, setBoards] = useState([]);
+
+  useEffect(() => {
+    api('/api/portal/boards').then((data) => setBoards(data.boards || [])).catch(() => setBoards([]));
+  }, []);
 
   useEffect(() => {
     function onKey(event) {
@@ -144,8 +149,7 @@ export function ProfileDialog({ student, onClose, onSaved }) {
         <label>Board
           <select value={form.board} onChange={(event) => set('board', event.target.value)} required>
             <option value="">Select board</option>
-            <option value="CBSE">CBSE</option>
-            <option value="ICSE">ICSE</option>
+            {boards.map((board) => <option key={board.code} value={board.code}>{board.label}</option>)}
           </select>
         </label>
         <label>Current password

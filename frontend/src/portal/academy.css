@@ -28,6 +28,8 @@
 .academy .nav-faq-on { left: 741px; top: 11px; width: 50px; height: 34px; color: #fff; }
 .nav-contact { left: 803px; top: 21px; width: 61px; }
 .academy .nav-contact-on { left: 793px; top: 11px; width: 71px; height: 34px; color: #fff; }
+.nav-crm { left: 872px; top: 21px; width: 36px; }
+.academy .nav-crm-on { left: 864px; top: 11px; width: 52px; height: 34px; color: #fff; }
 .academy .nav-login,
 .academy .nav-signup {
   position: absolute;
@@ -38,8 +40,8 @@
   font-size: 14px;
   font-weight: 500;
 }
-.academy .nav-login { left: 918px; width: 78px; background: #fff; color: #344b9a; border: 1px solid #4b63bf; }
-.academy .nav-signup { left: 1008px; width: 100px; background: #4b63bf; color: #fff; border: 0; }
+.academy .nav-login { left: 956px; width: 78px; background: #fff; color: #344b9a; border: 1px solid #4b63bf; }
+.academy .nav-signup { left: 1044px; width: 100px; background: #4b63bf; color: #fff; border: 0; }
 .nav-student {
   position: absolute;
   right: 24px;
@@ -114,7 +116,7 @@
   display: block;
   margin: 0 0 12px;
 }
-.nav-search { left: 873px; }
+.nav-search { left: 924px; }
 .academy-nav p,
 .academy-hit {
   position: absolute;
@@ -154,7 +156,7 @@
 .nav-resources { left: 655px; top: 21px; width: 85px; }
 .nav-faq { left: 751px; top: 21px; width: 40px; }
 .nav-contact { left: 803px; top: 21px; width: 61px; }
-.nav-search { position: absolute; left: 873px; top: 19px; width: 20px; height: 22px; border: 0; background: transparent; padding: 0; }
+.nav-search { position: absolute; left: 924px; top: 19px; width: 20px; height: 22px; border: 0; background: transparent; padding: 0; }
 .nav-profile { position: absolute; left: 958px; top: 12px; width: 34px; height: 34px; border: 0; background: transparent; padding: 0; border-radius: 17px; overflow: hidden; }
 .academy-search {
   position: absolute;
@@ -519,11 +521,12 @@
 .path-mascot { width: 112px; height: 112px; object-fit: contain; flex: none; }
 .path-launch { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 8px 0 22px; }
 .path-chat { width: 72px; height: 76px; object-fit: contain; flex: none; }
-.path-boards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+.path-boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; align-items: start; }
 .path-boards.single { grid-template-columns: minmax(0, 760px); justify-content: center; }
 .path-board { border-radius: 18px; padding: 14px; }
 .path-board.cbse { background: #e7f4ff; }
 .path-board.icse { background: #e7f7ea; }
+.path-board.wbbse { background: #fff4e5; }
 .path-board-head, .path-card {
   background: #fff;
   border-radius: 14px;
@@ -532,6 +535,7 @@
 .path-board-head { margin-bottom: 12px; }
 .path-board-head h2 { margin: 0 0 6px; font-size: 18px; color: #17315c; }
 .path-board.icse .path-board-head h2 { color: #1d6b32; }
+.path-board.wbbse .path-board-head h2 { color: #9a5b12; }
 .path-board-head p { margin: 0 0 6px; color: #3d4d66; font-size: 13px; line-height: 1.4; }
 .academy .path-go {
   border: 0;
@@ -555,6 +559,39 @@
 .path-highlights { display: flex; gap: 10px; align-items: flex-start; }
 .path-highlights strong { color: #17315c; font-size: 13px; }
 .path-highlights ul { margin: 0; padding-left: 16px; color: #3d4d66; font-size: 13px; }
+.crm-page { padding: 28px 28px 48px; }
+.crm-page h1 { margin: 0 0 8px; color: #17315c; font-size: 28px; }
+.crm-page .crm-note { margin: 0 0 16px; color: #5c6b86; font-size: 15px; }
+.crm-tables { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.crm-tables button {
+  border: 0;
+  border-radius: 16px;
+  background: #eef3ff;
+  color: #17315c;
+  min-height: 34px;
+  padding: 0 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.crm-tables button.on { background: #4b63bf; color: #fff; }
+.crm-tables span { margin-left: 8px; font-weight: 500; }
+.crm-search {
+  display: block;
+  width: min(420px, 100%);
+  height: 40px;
+  margin-bottom: 14px;
+  border: 1px solid #d5dbe8;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+.crm-wrap { overflow: auto; border: 1px solid #e4e9f2; border-radius: 12px; }
+.crm-wrap table { border-collapse: collapse; min-width: 100%; font-size: 14px; }
+.crm-wrap th, .crm-wrap td { padding: 8px 10px; border-bottom: 1px solid #eef2f8; text-align: left; vertical-align: top; white-space: nowrap; }
+.crm-wrap th { color: #17315c; background: #f7f9fd; position: sticky; top: 0; }
+.crm-wrap td { color: #24344d; }
+.path-extra { margin: 0 0 8px; color: #3d4d66; font-size: 13px; line-height: 1.4; }
+.path-extra strong, .path-highlights li strong { color: #17315c; }
 .path-status { color: #2f7a45; font-weight: 700; }
 .auth-pop { width: 480px; padding: 28px 28px 22px; position: relative; }
 .signup-pop { width: 560px; max-height: 90vh; overflow: auto; }

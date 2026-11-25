@@ -487,6 +487,8 @@ CREATE TABLE IF NOT EXISTS boards (
   code text NOT NULL UNIQUE,
   name text NOT NULL
 );
+ALTER TABLE boards ADD COLUMN IF NOT EXISTS short_name text;
+UPDATE boards SET short_name = code WHERE short_name IS NULL OR btrim(short_name) = '';
 
 CREATE TABLE IF NOT EXISTS subjects (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -504,7 +506,21 @@ CREATE TABLE IF NOT EXISTS learning_modules (
   topics text NOT NULL DEFAULT '',
   outcome text NOT NULL DEFAULT '',
   activity text NOT NULL DEFAULT '',
+  hours_label text NOT NULL DEFAULT '',
+  assessment text NOT NULL DEFAULT '',
   track text NOT NULL DEFAULT 'official' CHECK (track IN ('official', 'enrichment'))
+);
+ALTER TABLE learning_modules ADD COLUMN IF NOT EXISTS hours_label text NOT NULL DEFAULT '';
+ALTER TABLE learning_modules ADD COLUMN IF NOT EXISTS assessment text NOT NULL DEFAULT '';
+
+CREATE TABLE IF NOT EXISTS module_lessons (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  module_id uuid NOT NULL REFERENCES learning_modules (id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('lesson', 'lab')),
+  sequence_no integer NOT NULL CHECK (sequence_no > 0),
+  title text NOT NULL,
+  details text NOT NULL DEFAULT '',
+  UNIQUE (module_id, kind, sequence_no)
 );
 
 ALTER TABLE learning_modules DROP CONSTRAINT IF EXISTS learning_modules_subject_id_sequence_no_track_key;

@@ -6,6 +6,7 @@ import { CoursePage } from './CoursePage.jsx';
 import { ClassPage } from './ClassPage.jsx';
 import { AcademyFooter, AcademyHome, AcademyNav } from './AcademyHome.jsx';
 import { AboutPage, ContactPage, CoursesPopup, FaqPage, ResourcesPage } from './SitePages.jsx';
+import { CrmPage } from './CrmPage.jsx';
 import './portal.css';
 import './academy.css';
 
@@ -167,6 +168,7 @@ export function Portal({ route }) {
           onResources={() => go('resources')}
           onFaq={() => go('faq')}
           onContact={() => go('contact')}
+          onCrm={() => go('crm')}
           onLogin={() => go('login')}
           onSignup={() => go('signup')}
           onProfile={() => setProfile(true)}
@@ -191,6 +193,8 @@ export function Portal({ route }) {
           <FaqPage onContact={() => go('contact')} />
         ) : route.name === 'contact' ? (
           <ContactPage />
+        ) : route.name === 'crm' ? (
+          <CrmPage />
         ) : (
           <AcademyHome onOpenClass={openClass} />
         )}

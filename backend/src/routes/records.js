@@ -296,10 +296,10 @@ const TABLES = {
   },
   boards: {
     label: 'Boards',
-    note: 'CBSE and ICSE.',
-    columns: [['code', 'Code'], ['name', 'Name']],
+    note: 'CBSE, ICSE, and West Bengal.',
+    columns: [['code', 'Code'], ['name', 'Name'], ['short_name', 'Label']],
     sql: `
-      SELECT id AS id, code AS "code", name AS "name"
+      SELECT id AS id, code AS "code", name AS "name", short_name AS "short_name"
       FROM boards
       WHERE ($1 = '' OR concat_ws(' ', code, name) ILIKE $2 ESCAPE '\\')
       ORDER BY code
@@ -557,6 +557,7 @@ const WRITES = {
     fields: [
       ['code', 'Code', true],
       ['name', 'Name', true],
+      ['short_name', 'Label'],
     ],
   },
   subjects: {
