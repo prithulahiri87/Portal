@@ -1,0 +1,748 @@
+{
+  "origin": "original_procedural_geometry",
+  "source_image_pixels_reused": false,
+  "font_glyphs_used": false,
+  "generator": "chatai/scripts/generate_deployment_assets.py",
+  "generator_sha256": "ffb668ce02649781b6996479e6d7bb3cac4c715c70eb5010578d3de4ea5e090e",
+  "pillow_version": "13.0.0",
+  "assets": [
+    {
+      "path": "frontend/public/assistant/activity.svg",
+      "sha256": "8ac8e758457d7e210e8669efacd761350c49a9223091f61abf6731390ea78166",
+      "dimensions": [
+        "16",
+        "16"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/ai-lab.svg",
+      "sha256": "493b639400db18611366eba245b569a6459a1c0cd72b6346e805797419183338",
+      "dimensions": [
+        "16",
+        "16"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/arrow-right.svg",
+      "sha256": "e819cab19c75d38f3b246fae53c5d0cec8b4dcba1e5b89b74c61e96e142dbfd8",
+      "dimensions": [
+        "14",
+        "14"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/arrow-up.svg",
+      "sha256": "17de7bf8da80cd5a12e3d83180f2e76a72d377bbf09467b3d5e28bb86140bfaf",
+      "dimensions": [
+        "16",
+        "16"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/avatar-aether.jpg",
+      "sha256": "4d6945ba0f8b74b0810bc5982a02926a32e7ba2a668fed217b911e9bff78b7b6",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "path": "frontend/public/assistant/avatar-sarah.jpg",
+      "sha256": "fe07378a8ee9d5637794baea951851ad0a7783248f34290a888233460d72fa96",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "path": "frontend/public/assistant/avatar-user-2.jpg",
+      "sha256": "fe07378a8ee9d5637794baea951851ad0a7783248f34290a888233460d72fa96",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "path": "frontend/public/assistant/avatar-user.jpg",
+      "sha256": "fe07378a8ee9d5637794baea951851ad0a7783248f34290a888233460d72fa96",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "path": "frontend/public/assistant/bookmark.svg",
+      "sha256": "624a5bd02845fe31dfa0c7d3813da59513eea1c8cf789f982ab37ad6e5b1c1a4",
+      "dimensions": [
+        "16",
+        "16"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/brain-cog-sm.svg",
+      "sha256": "c85be0c0fabd2a27b0a6bdf680f5376ebd9c351ee1bc6478403a15ce2ceca809",
+      "dimensions": [
+        "12",
+        "12"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/brain-cog.svg",
+      "sha256": "0c95685799d5f8e1f7cbbaf058d312a980e05c75dc1cdbfe49420a9ef820415c",
+      "dimensions": [
+        "20",
+        "20"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/chevron-down.svg",
+      "sha256": "1856821a5aa42716ce63c2580f7324039994f27ee3fb09ec270d6453f68bb9a6",
+      "dimensions": [
+        "12",
+        "12"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/chevron-right.svg",
+      "sha256": "1f652c9b43301bd83c1566f6d565e30fbab9b1467c63fee17fcf142ce49ce256",
+      "dimensions": [
+        "14",
+        "14"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/copy.svg",
+      "sha256": "3b36b69b406067e95efcf763728bed5014b333c5107a7bcd7503d3a0e569b36f",
+      "dimensions": [
+        "14",
+        "14"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/dots.svg",
+      "sha256": "94e012b10b01606a0976f81b68f52e4e6c81ca457c14c922b376fa1b06fc4e75",
+      "dimensions": [
+        "42",
+        "10"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/ellipse.svg",
+      "sha256": "e92c28631f8106127dd686981b31f99d97c31d519cb3e53274ba963182b993ca",
+      "dimensions": [
+        "8",
+        "8"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/exec-icon.svg",
+      "sha256": "80b098a5f0ae6dd0429a188fb61ef717a35d8c74a884d8346fc35f21e683efc3",
+      "dimensions": [
+        "18",
+        "18"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/globe.svg",
+      "sha256": "8eba72fe95ef5b0b8b623866706e54280504319e7ced5e8113541cc63799f612",
+      "dimensions": [
+        "14",
+        "14"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/line.svg",
+      "sha256": "bb91e46593ae8b8e0987bce41a6743d8459d9c0fad49c1136e7c8dbb26978b34",
+      "dimensions": [
+        "20",
+        "1"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/logo.jpg",
+      "sha256": "1d894bc34eb32df52594f1e5956feef2e2026e84f9a9bafee7d2f68fdf430190",
+      "dimensions": [
+        554,
+        554
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "path": "frontend/public/assistant/menu.svg",
+      "sha256": "a0975b9100a1e5176501459becbde0ba0e3601edaf2c69d5eaf88d7851eb1bbf",
+      "dimensions": [
+        "16",
+        "16"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/message-circle.svg",
+      "sha256": "2808c6816156c4db60830110634009b03f13bffbabc14ec0e545bb69ebd45f1f",
+      "dimensions": [
+        "18",
+        "18"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/message-square-plus.svg",
+      "sha256": "eacb4af4345cbf1e8025adecf064bc1135cc669a6a804dfd72a9082a003a709a",
+      "dimensions": [
+        "16",
+        "16"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/message-square.svg",
+      "sha256": "2808c6816156c4db60830110634009b03f13bffbabc14ec0e545bb69ebd45f1f",
+      "dimensions": [
+        "18",
+        "18"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/mic.svg",
+      "sha256": "0c777b1d172642d40544940370a66308fb6bf74884de80142076de068daa61c3",
+      "dimensions": [
+        "18",
+        "18"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/moon.svg",
+      "sha256": "8eba72fe95ef5b0b8b623866706e54280504319e7ced5e8113541cc63799f612",
+      "dimensions": [
+        "14",
+        "14"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/nc-arrow-up.svg",
+      "sha256": "17de7bf8da80cd5a12e3d83180f2e76a72d377bbf09467b3d5e28bb86140bfaf",
+      "dimensions": [
+        "16",
+        "16"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/nc-line.svg",
+      "sha256": "bb91e46593ae8b8e0987bce41a6743d8459d9c0fad49c1136e7c8dbb26978b34",
+      "dimensions": [
+        "20",
+        "1"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/nc-mic.svg",
+      "sha256": "4f52a0775a2ba4a5bee02d62928b68123ce1445ae4f7784fff0d4efc003dafb9",
+      "dimensions": [
+        "16",
+        "16"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/nc-search.svg",
+      "sha256": "5d58922d91bf3842527a81c6ac92c0792659b474b04276a8bc18a88fa0150024",
+      "dimensions": [
+        "14",
+        "14"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/paperclip.svg",
+      "sha256": "8b731acac40eb6d224d94c7d8fe1cc26305ccaed01f2820076be36e9c1e5d0be",
+      "dimensions": [
+        "18",
+        "18"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/plus.svg",
+      "sha256": "bc7899578877d431bda8326bce3cc8bd537c8ec3895187837f9edab1cd4fc1d9",
+      "dimensions": [
+        "14",
+        "14"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/refresh-cw.svg",
+      "sha256": "36ee9fc26a462dcafa5a954b5f5c46620b3f9e7cd4e2177c406bc7a05315b777",
+      "dimensions": [
+        "14",
+        "14"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/search.svg",
+      "sha256": "9136efcb3f9316d0ad64b65530efaaec367a044c87cf7c02e8c8c66ee9691fe0",
+      "dimensions": [
+        "16",
+        "16"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/settings.svg",
+      "sha256": "80b098a5f0ae6dd0429a188fb61ef717a35d8c74a884d8346fc35f21e683efc3",
+      "dimensions": [
+        "18",
+        "18"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/sidebar-open.svg",
+      "sha256": "62286fa6be7ccbed40e05441ea7bc30996a3ab7ac0d2254ebc7b20f1df19f173",
+      "dimensions": [
+        "16",
+        "16"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/smile.svg",
+      "sha256": "3e955b7146c2930b1ac47e6e2780ada85b08709c14ef348912c1de51e4c2f8a1",
+      "dimensions": [
+        "18",
+        "18"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/source-icon.svg",
+      "sha256": "0024961404f9838a39e8b4afdddb522b12fcb9586817e82e4fe3a417c6467cfe",
+      "dimensions": [
+        "12",
+        "12"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/sun.svg",
+      "sha256": "8eba72fe95ef5b0b8b623866706e54280504319e7ced5e8113541cc63799f612",
+      "dimensions": [
+        "14",
+        "14"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/typing-indicator.svg",
+      "sha256": "9efa0267a94b50928dbe57b9f3371a7eaab1cf074076e2c86178dedccf98b2e6",
+      "dimensions": [
+        "34",
+        "22"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/assistant/users.svg",
+      "sha256": "1e9b379b2168138398e844badc445a8141455effabf988c9fcd57b56621465d1",
+      "dimensions": [
+        "14",
+        "14"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/academy/assistant.svg",
+      "sha256": "82e6219054674550a6781ee6d77c69ca57b7cf4f9c2f18ccece94c52f3c45277",
+      "dimensions": [
+        "90.5911",
+        "94.765"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/academy/facebook.svg",
+      "sha256": "0f65a8a025cc034b2cd3ad8bf9b0baeee4b35ba734db73abb9f1fef4c1f709da",
+      "dimensions": [
+        "22",
+        "22"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/academy/faq-robot.png",
+      "sha256": "9e9840120d4b73a288172fdef0ee3e78ed6077b8d949febcce1625e8fd91f89a",
+      "dimensions": [
+        1200,
+        896
+      ],
+      "mime_type": "image/png"
+    },
+    {
+      "path": "frontend/public/portal/academy/google.svg",
+      "sha256": "50d8998dff34b7c75b5182fcb4bfd3b854309d284f6fef78171ee88da5ef1fd8",
+      "dimensions": [
+        "22",
+        "22"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/academy/linkedin.svg",
+      "sha256": "50d8998dff34b7c75b5182fcb4bfd3b854309d284f6fef78171ee88da5ef1fd8",
+      "dimensions": [
+        "22",
+        "22"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/academy/modules.png",
+      "sha256": "45a153ec6e008074749c14b36a1dfc550b8b86563191667d34f27d97e469a400",
+      "dimensions": [
+        2752,
+        1536
+      ],
+      "mime_type": "image/png"
+    },
+    {
+      "path": "frontend/public/portal/academy/pin.png",
+      "sha256": "3d45921d782fa4c7279a8c99bfecbd6f9c732b27671dedd489aaa98ce3031abd",
+      "dimensions": [
+        1931,
+        628
+      ],
+      "mime_type": "image/png"
+    },
+    {
+      "path": "frontend/public/portal/academy/robot-books.png",
+      "sha256": "9e9840120d4b73a288172fdef0ee3e78ed6077b8d949febcce1625e8fd91f89a",
+      "dimensions": [
+        1200,
+        896
+      ],
+      "mime_type": "image/png"
+    },
+    {
+      "path": "frontend/public/portal/academy/sprite.png",
+      "sha256": "eb18deb8ce7d28310f98898a154cb753a4983d55004c4f4fcb8a074bb7f9d0a9",
+      "dimensions": [
+        2752,
+        1536
+      ],
+      "mime_type": "image/png"
+    },
+    {
+      "path": "frontend/public/portal/academy/why-assessment.svg",
+      "sha256": "6a4b4763e3402f0c88e80cdbd8d147e5c16a510f1c0c6ba84b48aef025198480",
+      "dimensions": [
+        "60",
+        "63"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/academy/why-certificate.svg",
+      "sha256": "6a4b4763e3402f0c88e80cdbd8d147e5c16a510f1c0c6ba84b48aef025198480",
+      "dimensions": [
+        "60",
+        "63"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/academy/why-lab.svg",
+      "sha256": "623fb07f64c1070e42221dc86561255ae30f06921925667c9ec7ec0527986386",
+      "dimensions": [
+        "60",
+        "63"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/avatar-arjun.png",
+      "sha256": "7bd5c0335c549286ed9fcee734a17e3dc751918fcd9b08df6d7404ac8f2701d2",
+      "dimensions": [
+        96,
+        96
+      ],
+      "mime_type": "image/png"
+    },
+    {
+      "path": "frontend/public/portal/avatar-fatima.png",
+      "sha256": "7bd5c0335c549286ed9fcee734a17e3dc751918fcd9b08df6d7404ac8f2701d2",
+      "dimensions": [
+        96,
+        96
+      ],
+      "mime_type": "image/png"
+    },
+    {
+      "path": "frontend/public/portal/avatar-priya.png",
+      "sha256": "7bd5c0335c549286ed9fcee734a17e3dc751918fcd9b08df6d7404ac8f2701d2",
+      "dimensions": [
+        96,
+        96
+      ],
+      "mime_type": "image/png"
+    },
+    {
+      "path": "frontend/public/portal/avatar-rajesh.png",
+      "sha256": "7bd5c0335c549286ed9fcee734a17e3dc751918fcd9b08df6d7404ac8f2701d2",
+      "dimensions": [
+        96,
+        96
+      ],
+      "mime_type": "image/png"
+    },
+    {
+      "path": "frontend/public/portal/blocks.svg",
+      "sha256": "d9b494a248cadb8c664fa3ec49af34792369a77b4ff0a19e60465e8d3acf6c64",
+      "dimensions": [
+        "44",
+        "44"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/bot.svg",
+      "sha256": "b00e1210487bc5e7b176263991e1cfdd7e117f1a04b35d25699f836280478820",
+      "dimensions": [
+        "44",
+        "44"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/brain-circuit.svg",
+      "sha256": "18996a36bb761b2e7b3408e53195ea733c1e1abdd7696dcbaca5f44c9ac105a3",
+      "dimensions": [
+        "44",
+        "44"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/brain.svg",
+      "sha256": "18996a36bb761b2e7b3408e53195ea733c1e1abdd7696dcbaca5f44c9ac105a3",
+      "dimensions": [
+        "44",
+        "44"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/calendar-days.svg",
+      "sha256": "98d0ec3d4397a72d761611006cc9ae5150127da715fde780b56f8509df8aed7f",
+      "dimensions": [
+        "11",
+        "11"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/chart.svg",
+      "sha256": "c587245fb6da14043ccee7adf4906e22c0df1396ef139b4ddef11604a22505e7",
+      "dimensions": [
+        "44",
+        "44"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/clock.svg",
+      "sha256": "374aa1fb9c9b63ba4a8f1317d9c9825875938945c8f344474e838cf00c67a683",
+      "dimensions": [
+        "11",
+        "11"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/cloud-upload.svg",
+      "sha256": "556674346b95f428c09ae3d20dee1b1e4100e34273a25d8b6c6017244e0a9467",
+      "dimensions": [
+        "44",
+        "44"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/connected-intelligence.svg",
+      "sha256": "80d47eebfd8d16f0cad05f6220a22d0ebcd64b10c60a52d796de32469b72014c",
+      "dimensions": [
+        "1440",
+        "150"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/course-agents.png",
+      "sha256": "483db4b776f589e23040b8585a88cb59b58aaa66f0f667d9c6e42994c50be4a9",
+      "dimensions": [
+        1584,
+        672
+      ],
+      "mime_type": "image/png"
+    },
+    {
+      "path": "frontend/public/portal/course-datascience.png",
+      "sha256": "c59f04612b8b14fd386c1563d2a5c66ed4bc4b7e2648f21bbc9d2474530d12d6",
+      "dimensions": [
+        1584,
+        672
+      ],
+      "mime_type": "image/png"
+    },
+    {
+      "path": "frontend/public/portal/course-generative.png",
+      "sha256": "0032e98eb039dc1c187d71b74025a5d48b16afb0394585e8e4547f69f2dc5b95",
+      "dimensions": [
+        1584,
+        672
+      ],
+      "mime_type": "image/png"
+    },
+    {
+      "path": "frontend/public/portal/cpu.svg",
+      "sha256": "18996a36bb761b2e7b3408e53195ea733c1e1abdd7696dcbaca5f44c9ac105a3",
+      "dimensions": [
+        "44",
+        "44"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/facebook.svg",
+      "sha256": "624a5bd02845fe31dfa0c7d3813da59513eea1c8cf789f982ab37ad6e5b1c1a4",
+      "dimensions": [
+        "16",
+        "16"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/montora-logo.jpg",
+      "sha256": "dbb2801570555cb6c49483c2bf1f73bd6511d9a244d6a8a20a348f436b69b633",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mime_type": "image/jpeg"
+    },
+    {
+      "path": "frontend/public/portal/mountain-emblem.svg",
+      "sha256": "d1f649e59423c78b86973150ae6aed0eae08c5b5366149ce6b7b8b9ce4f38ee6",
+      "dimensions": [
+        "68",
+        "43"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/python-emblem-small.svg",
+      "sha256": "556674346b95f428c09ae3d20dee1b1e4100e34273a25d8b6c6017244e0a9467",
+      "dimensions": [
+        "44",
+        "44"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/python-emblem.svg",
+      "sha256": "5831f4f05d93a1a2bc7fe708ef7cd9b070dbfa0a52da5c5bb16404a827e0ba23",
+      "dimensions": [
+        "62",
+        "62"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/rocket.svg",
+      "sha256": "8dda134c5fa6ab952dc08a2808a07b7b1849a448518754bef5fc187f84d3387d",
+      "dimensions": [
+        "40",
+        "40"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/search.svg",
+      "sha256": "b4fd9ff21e325ea153f88883dbd77844aae8a3243f1dcf6ab8c042b2e4fb8836",
+      "dimensions": [
+        "22",
+        "22"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/shield-check.svg",
+      "sha256": "95a54f55494d6873e5b341f0f7349c0a1e9fb41c42b8a7e11cb3a8c0480643c4",
+      "dimensions": [
+        "40",
+        "40"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/twitter.svg",
+      "sha256": "635792edad966d3f36103798aab34e4b67d8ef25b2573b8f0511961740c3ef2e",
+      "dimensions": [
+        "16",
+        "16"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/user-check.svg",
+      "sha256": "5304f4e118f657f0484758382d568a9a358c97c773fca36e69b1d23001f95602",
+      "dimensions": [
+        "40",
+        "40"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/users.svg",
+      "sha256": "8a6924731d74442621dc883bc6c4bdb4aa40134c3ab63ceef38cb1dd502cc5e9",
+      "dimensions": [
+        "11",
+        "11"
+      ],
+      "mime_type": "image/svg+xml"
+    },
+    {
+      "path": "frontend/public/portal/youtube.svg",
+      "sha256": "635792edad966d3f36103798aab34e4b67d8ef25b2573b8f0511961740c3ef2e",
+      "dimensions": [
+        "16",
+        "16"
+      ],
+      "mime_type": "image/svg+xml"
+    }
+  ]
+}
